@@ -124,6 +124,7 @@
   function decorate(fixtures, comp, f) {
     var st = { text: '预告', cls: 'pending' }
     if (f.match_status === 'ongoing') st = { text: '进行中', cls: 'live' }
+    else if (f.match_status === 'void') st = { text: '已作废', cls: 'void' }
     else if (f.match_status === 'done') st = { text: '已结束', cls: 'done' }
     var stage = stageOf(fixtures, f)
     var gk = isGK(comp)
@@ -155,6 +156,7 @@
       clears: f.clears || 0, // 中八进行中实时一杆清台局数（getFixtures 推导）
       teamChips: teamChipsOf(f),
       points: f.points || [], // 已结束：本场积分流水（getFixtures 按 match_id 聚合）
+      voidRemark: f.void_remark || '', // 已作废：作废备注
       matchId: f.match_id || ''
     }
   }
@@ -226,15 +228,21 @@
   }
 
   function doneCardHtml(d) {
+    var isVoid = d.statusCls === 'void'
     var teams = d.teamChips.length
       ? '<div class="dn-teams">' + d.teamChips.map(function (c) { return '<span class="lv-team">' + U.escapeHtml(c) + '</span>' }).join('') + '</div>'
       : ''
-    return '<a class="dn-card" href="./match-detail.html?matchId=' + encodeURIComponent(d.matchId) + '&from=live&cid=' + encodeURIComponent(compId()) + '">' +
+    var voidTag = isVoid ? '<span class="dn-void-tag">已作废</span>' : ''
+    var voidRemark = (isVoid && d.voidRemark)
+      ? '<div class="dn-void-remark">作废原因：' + U.escapeHtml(d.voidRemark) + '</div>'
+      : ''
+    return '<a class="dn-card' + (isVoid ? ' dn-card--void' : '') + '" href="./match-detail.html?matchId=' + encodeURIComponent(d.matchId) + '&from=live&cid=' + encodeURIComponent(compId()) + '">' +
       '<div class="dn-meta">' +
       (d.noText ? '<span class="dn-no">' + d.noText + '</span>' : '') +
       (d.dateText ? '<span class="dn-slot">' + d.dateText + (d.tableText ? ' · ' + d.tableText : '') + '</span>' : '') +
       (d.stageText ? '<span class="dn-stage">' + d.stageText + (d.groupText ? ' ' + U.escapeHtml(d.groupText) : '') + '</span>' : '') +
-      '</div>' + sidesHtml(d, 'dn-side', 'dn-score') + donePtsHtml(d) + teams + '</a>'
+      voidTag +
+      '</div>' + sidesHtml(d, 'dn-side', 'dn-score') + (isVoid ? '' : donePtsHtml(d)) + teams + voidRemark + '</a>'
   }
 
   // ---------- 积分榜（对局/组队，随完赛增量刷新） ----------
@@ -377,8 +385,9 @@
     next.forEach(function (f) { nextIds[f.raw._id] = true })
     var upcomingAll = pending.filter(function (f) { return !nextIds[f.raw._id] })
 
-    // 已结束：排期时间近者在前
-    var doneAll = ds.filter(function (f) { return f.statusCls === 'done' }).sort(function (a, b) { return (b.raw.slot_at || 0) - (a.raw.slot_at || 0) })
+    // 已结束 + 已作废：排期时间近者在前（作废卡片带备注，在卡片内单独标识）
+    var doneAll = ds.filter(function (f) { return f.statusCls === 'done' || f.statusCls === 'void' })
+      .sort(function (a, b) { return (b.raw.slot_at || 0) - (a.raw.slot_at || 0) })
 
     // 同步状态行
     el('lv-sync').innerHTML = '<span class="sync-dot' + (live.length ? ' on' : '') + '"></span>' +

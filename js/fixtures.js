@@ -57,6 +57,7 @@
 
   function statusOf(f) {
     if (f.match_status === 'ongoing') return { text: '进行中', cls: 'live' }
+    if (f.match_status === 'void') return { text: '已作废', cls: 'void' }
     if (f.match_status === 'done') return { text: '已结束', cls: 'done' }
     return { text: '预告', cls: 'pending' }
   }
@@ -544,16 +545,26 @@
           var teamHtml = teamChips.length
             ? '<div class="fx-teams">' + teamChips.map(function (c) { return '<span class="fx-team">' + U.escapeHtml(c) + '</span>' }).join('') + '</div>'
             : ''
-          var opsHtml = (st.cls === 'pending' && !compDone)
-            ? '<div class="fx-card-ops"><button class="fx-resched" type="button" data-fixture-id="' + f._id + '">调整排序</button></div>'
+          // 作废备注条
+          var voidHtml = (st.cls === 'void' && f.void_remark)
+            ? '<div class="fx-void-remark">作废原因：' + U.escapeHtml(f.void_remark) + '</div>'
             : ''
-          return '<div class="fx-card' + (st.cls === 'live' ? ' is-live' : '') +
+          // 操作区：预告态可调整排序；进行中/已结束且未完成的比赛可作废（已作废不再显示）
+          var ops = []
+          if (st.cls === 'pending' && !compDone) {
+            ops.push('<button class="fx-resched" type="button" data-fixture-id="' + U.escapeHtml(f._id) + '">调整排序</button>')
+          }
+          if ((st.cls === 'live' || st.cls === 'done') && !compDone && f.match_id) {
+            ops.push('<button class="fx-void" type="button" data-void-id="' + U.escapeHtml(f._id) + '">作废</button>')
+          }
+          var opsHtml = ops.length ? '<div class="fx-card-ops">' + ops.join('') + '</div>' : ''
+          return '<div class="fx-card' + (st.cls === 'live' ? ' is-live' : '') + (st.cls === 'void' ? ' is-void' : '') +
             ((st.cls === 'live' && MW.sel[f._id]) ? ' is-selected' : '') + '" data-fxid="' + U.escapeHtml(f._id) + '">' +
             (st.cls === 'live' ? '<span class="fx-check"></span>' : '') +
             '<div class="fx-card-head"><div class="fx-card-tags">' + noChip + stageChip + groupChip + '</div>' +
             '<span class="fx-status ' + st.cls + '">' + st.text + '</span></div>' +
             '<div class="fx-card-chips">' + slotChips + (race ? '<span class="fx-race">' + race + '</span>' : '') + '</div>' +
-            playersRow + teamHtml + opsHtml + '</div>'
+            playersRow + teamHtml + voidHtml + opsHtml + '</div>'
         }).join('')
         return '<div class="fx-day-group"><div class="fx-day-label">' + day + '</div><div class="fx-grid">' + cards + '</div></div>'
       }).join('')
@@ -673,6 +684,13 @@
       if (!btn || !window.CompAdmin || typeof window.CompAdmin.openReorder !== 'function') return
       var f = FX_BY_ID[btn.getAttribute('data-fixture-id')]
       if (f) window.CompAdmin.openReorder(f)
+    })
+    // 对局卡片「作废」（扫码鉴权由 CompAdmin 处理，备注必填在弹窗内校验）
+    el('fx-rounds').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.fx-void')
+      if (!btn || !window.CompAdmin || typeof window.CompAdmin.openVoid !== 'function') return
+      var f = FX_BY_ID[btn.getAttribute('data-void-id')]
+      if (f) window.CompAdmin.openVoid(f)
     })
     // 晋级名单「调整晋级」（扫码鉴权由 CompAdmin 处理）
     el('fx-adv').addEventListener('click', function (ev) {

@@ -1389,6 +1389,15 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .fx-status.pending { color: #b8860b; background: rgba(218, 165, 32, 0.14); }
         .fx-status.live { color: var(--primary); background: rgba(0, 113, 227, 0.1); }
         .fx-status.done { color: var(--muted-foreground); background: var(--secondary); }
+        .fx-status.void { color: #fff; background: #e6432d; }
+        /* 作废卡片：弱化降透明度，置灰，不参与正常赛果强调 */
+        .fx-card.is-void { opacity: 0.72; border-style: dashed; }
+        .fx-card.is-void .fx-score, .fx-card.is-void .fx-side.is-lead { color: var(--muted-foreground); }
+        .fx-void-remark {
+          margin-top: calc(var(--spacing) * 2); padding: 6px 10px; font-size: 12px; line-height: 1.5;
+          color: #b91c1c; background: rgba(230, 67, 45, 0.08); border-radius: 8px; word-break: break-all;
+        }
+        html.dark .fx-void-remark { color: #fca5a5; }
         .fx-players { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
         .fx-sides { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; font-size: 16px; font-weight: 600; color: var(--foreground); }
         .fx-side.is-lead { color: var(--primary); }
@@ -1405,6 +1414,11 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           color: var(--muted-foreground); background: var(--secondary); border-radius: 999px; padding: 4px 14px;
         }
         .fx-resched:hover { color: var(--primary); border-color: var(--primary); background: rgba(0, 113, 227, 0.08); }
+        .fx-void {
+          border: 1px solid rgba(230, 67, 45, 0.5); cursor: pointer; font-size: 12px; font-weight: 600;
+          color: #e6432d; background: transparent; border-radius: 999px; padding: 4px 14px; margin-left: 8px;
+        }
+        .fx-void:hover { color: #fff; border-color: #e6432d; background: #e6432d; }
         .fx-teams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: calc(var(--spacing) * 2); }
         .fx-team { font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(0, 113, 227, 0.08); border-radius: 999px; padding: 2px 10px; }
         /* ===== 多选观看（选择多场进行中对局，同时进入观看模式） ===== */

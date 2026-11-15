@@ -11,8 +11,8 @@ window.CompAdmin = (function () {
 
   var ctx = { getComp: null, onChanged: null }
   var authing = false // 授权弹窗是否打开（防止并发创建会话）
-  var pendingAction = null // 授权完成后要执行的动作：'create' | 'edit' | 'import' | 'pick' | 'days' | 'draw' | 'redraw' | 'drawcfg' | 'reorder' | 'advance'
-  var pendingFixture = null // reorder 动作的目标对阵
+  var pendingAction = null // 授权完成后要执行的动作：'create' | 'edit' | 'import' | 'pick' | 'days' | 'draw' | 'redraw' | 'drawcfg' | 'reorder' | 'advance' | 'void'
+  var pendingFixture = null // reorder / void 动作的目标对阵
   var pendingGroup = null // advance 动作的目标小组（group_no）
 
   // ---------- 弹窗样式（单源注入，页面无需内联） ----------
@@ -345,6 +345,10 @@ window.CompAdmin = (function () {
       var g = pendingGroup
       pendingGroup = null
       if (g) openAdvanceModal(g)
+    } else if (action === 'void') {
+      var vf = pendingFixture
+      pendingFixture = null
+      if (vf) openVoidModal(vf)
     }
   }
 
@@ -472,6 +476,13 @@ window.CompAdmin = (function () {
         '<div class="wa-switch-desc">开启后可在对阵中设定队友与组队分，详情页展示组队积分榜</div></div>' +
         '<label class="wa-switch"><input type="checkbox" name="team_mode"' + (comp.team_mode ? ' checked' : '') + '><i></i></label></div>'
 
+      // 是否需要季军赛（默认需要：仅当 third_place_enabled 显式为 false 时不勾选）
+      var thirdOn = comp.third_place_enabled !== false
+      html += '<div class="wa-section-title">季军赛</div>' +
+        '<div class="wa-switch-row"><div><div style="font-size:13px;font-weight:600;">需要季军赛</div>' +
+        '<div class="wa-switch-desc">开启后抽签将在半决赛负者之间生成季军赛；关闭则不生成季军赛对阵（不影响已生成的历史对阵）</div></div>' +
+        '<label class="wa-switch"><input type="checkbox" name="third_place_enabled"' + (thirdOn ? ' checked' : '') + '><i></i></label></div>'
+
       // 比赛规模
       var scaleVal = comp.comp_scale == null ? '' : String(comp.comp_scale)
       html += '<label class="wa-field" style="margin-top:12px;"><span class="wa-label">比赛规模（控制下方需要配置的阶段）</span>' +
@@ -531,8 +542,9 @@ window.CompAdmin = (function () {
     if (get('game_type')) payload.game_type = get('game_type')
     // 全阶段局数设定全量传：数字字符串云端转数值落库，空串清除（隐藏行同样提交，保证规模切换后旧值可被清理）
     STAGE_DEFS.forEach(function (d) { payload[d.race] = get(d.race) })
-    // 组队积分机制开关 + 比赛规模
+    // 组队积分机制开关 + 季军赛开关 + 比赛规模
     payload.team_mode = form.querySelector('[name="team_mode"]').checked
+    payload.third_place_enabled = form.querySelector('[name="third_place_enabled"]').checked
     payload.comp_scale = get('comp_scale')
     // 阶段积分：有任一档填值则全量提交（0-999 整数）；全部留空时原本有配置传 '' 清除、原本无配置不传
     var stagePoints = {}
@@ -1107,6 +1119,68 @@ window.CompAdmin = (function () {
     return (f.placeholders || []).join(' vs ')
   }
 
+  // ---------- 对局作废（保留记录、回滚积分，须填备注） ----------
+  // 入口：fixtures 卡片「作废」按钮；未授权先走扫码。fixture 为 getFixtures 合并后的对阵对象
+  function openVoid(fixture) {
+    if (!fixture || !fixture.match_id) {
+      U.toast('该对阵暂无对局，无需作废', 'error')
+      return
+    }
+    if (fixture.match_status === 'void') {
+      U.toast('该对局已作废', 'error')
+      return
+    }
+    if (readAuth()) { openVoidModal(fixture); return }
+    pendingFixture = fixture
+    startAuth('void')
+  }
+
+  function openVoidModal(fixture) {
+    var isDone = fixture.match_status === 'done'
+    var card = openModal('作废对局', function (body) {
+      body.innerHTML =
+        '<div class="wa-days-tip">本场：<b>' + U.escapeHtml((fixture.match_no ? 'No.' + fixture.match_no + ' ' : '') + namesOf(fixture)) + '</b><br>' +
+        (isDone
+          ? '<span style="color:#e6432d;">该对局已结算，作废后将回滚已产生的积分与胜负场统计，并复位关联对阵。</span>'
+          : '作废后该进行中对局将停止记分，关联对阵恢复可重新开局。') +
+        '</div>' +
+        '<div class="wa-field"><label>作废备注 <span style="color:#e6432d;">*</span></label>' +
+        '<textarea class="wa-input" id="wa-void-remark" rows="3" maxlength="200" placeholder="请填写作废原因，如：选手弃权 / 记分错误 / 重赛…"></textarea></div>' +
+        '<div class="wa-foot"><button class="btn btn-primary" id="wa-void-save" type="button" style="background:#e6432d;border-color:#e6432d;">确认作废</button></div>'
+    })
+    card.querySelector('#wa-void-save').addEventListener('click', function () { saveVoid(card, fixture) })
+    setTimeout(function () { var ta = card.querySelector('#wa-void-remark'); if (ta) ta.focus() }, 50)
+  }
+
+  async function saveVoid(card, fixture) {
+    var remark = (card.querySelector('#wa-void-remark').value || '').trim()
+    if (!remark) { U.toast('请填写作废备注', 'error'); return }
+    var auth = readAuth()
+    if (!auth) {
+      U.toast('授权已失效，请重新扫码', 'error')
+      pendingFixture = fixture
+      startAuth('void')
+      return
+    }
+    var btn = card.querySelector('#wa-void-save')
+    btn.disabled = true
+    btn.textContent = '作废中…'
+    try {
+      await window.AppCloud.call('voidMatch', {
+        match_id: fixture.match_id,
+        void_remark: remark,
+        web_token: auth.token
+      })
+      closeModal()
+      U.toast('已作废', 'success')
+      if (ctx.onChanged) ctx.onChanged()
+    } catch (e) {
+      btn.disabled = false
+      btn.textContent = '确认作废'
+      if (!handleAuthError(e)) U.toast('作废失败：' + (e.message || e), 'error')
+    }
+  }
+
   // 入口：fixtures 卡片「调整排序」按钮调用；未授权先走扫码
   function openReorder(fixture) {
     if (!fixture || !fixture._id) return
@@ -1583,5 +1657,5 @@ window.CompAdmin = (function () {
     if (drawcfgBtn) drawcfgBtn.addEventListener('click', function () { startAuth('drawcfg') })
   }
 
-  return { init: init, openReorder: openReorder, openAdvance: openAdvance }
+  return { init: init, openReorder: openReorder, openAdvance: openAdvance, openVoid: openVoid }
 })()
