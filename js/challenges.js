@@ -2,7 +2,8 @@
   var C = window.ChallengeCards, tasks = [], index = 0, offset = 0, editing = null, rosterTask = null
   var roster = [], saving = false, loading = false, confirming = false, selectedShot = null
   var skillRewardsSupported = false, skillsReady = false, skillsLoading = false, editorVersion = 0
-  var qrTask = null, qrVersion = 0, qrCache = Object.create(null), refreshTimer = null, refreshing = false
+  var qrTask = null, qrVersion = 0, qrCache = Object.create(null), refreshing = false, manualRefreshing = false
+  var scanRefreshSupported = false, scanTimer = null, scanChecking = false, scanVersions = Object.create(null), scanBursts = Object.create(null)
   var track = document.getElementById('bc-track'), thumbs = document.getElementById('bc-thumbs')
   var form = document.getElementById('bc-form'), editor = document.getElementById('bc-editor')
   // 弹窗随脚本创建，缓存的旧 HTML 也能使用新版扫码入口。
@@ -13,10 +14,46 @@
   joinDialog.innerHTML = '<h2 id="bc-join-heading">微信扫码参与挑战</h2><p id="bc-join-title"></p>' +
     '<div class="bc-join-code"><p id="bc-join-loading" role="status">正在加载挑战小程序码…</p><img id="bc-join-image" width="260" style="max-width:100%;height:auto" alt="扫码进入小程序查看本项挑战并报名" hidden></div>' +
     '<p class="bc-note">每位用户使用自己的微信扫码，在小程序内查看任务并确认报名。未注册会员可先创建账号，再返回挑战参与。</p>' +
-    '<p class="bc-note">同一码可供多人扫描，网页持续展示公共信息。报名后无需关闭此窗口；参与人数每 15 秒更新。</p>' +
+    '<p class="bc-note">同一码可供多人扫描，网页持续展示公共信息。有人扫码打开详情后，网页自动刷新 3 次；也可手动刷新。</p>' +
     '<p id="bc-join-counts" role="status"></p><div class="bc-error" id="bc-join-error" role="alert"></div>' +
-    '<div class="bc-form-actions"><button class="bc-btn" id="bc-join-retry" type="button">重新加载</button><button class="bc-btn primary" id="bc-join-close" type="button">关闭</button></div>'
+    '<div class="bc-form-actions"><button class="bc-btn" id="bc-join-refresh" type="button">刷新人数</button><button class="bc-btn" id="bc-join-retry" type="button">重新加载二维码</button><button class="bc-btn primary" id="bc-join-close" type="button">关闭</button></div>'
   document.body.appendChild(joinDialog)
+  // 部分电子屏内核没有原生 dialog；默认隐藏，打开时使用居中模态层。
+  ;[editor, el('bc-participants'), joinDialog].forEach(function (dialog) {
+    if (typeof dialog.showModal === 'function') return
+    dialog.className += ' bc-dialog-fallback'
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    var previousFocus
+    dialog.showModal = function () {
+      previousFocus = document.activeElement
+      this.setAttribute('open', ''); this.open = true
+      var target = this.querySelector('input,button,select,textarea,a[href]')
+      if (target) target.focus()
+    }
+    dialog.close = function () {
+      this.removeAttribute('open'); this.open = false
+      var event = document.createEvent('Event'); event.initEvent('close', false, false); this.dispatchEvent(event)
+      if (previousFocus) previousFocus.focus()
+    }
+    dialog.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var cancel = document.createEvent('Event'); cancel.initEvent('cancel', false, true)
+        if (dialog.dispatchEvent(cancel)) dialog.close()
+        e.preventDefault()
+      }
+      if (e.key === 'Tab') {
+        var controls = Array.prototype.filter.call(dialog.querySelectorAll('input,button,select,textarea,a[href],[tabindex]'), function (node) { return !node.disabled && node.tabIndex >= 0 && node.getClientRects().length })
+        var next = controls.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1)
+        if (controls.length && (next < 0 || next >= controls.length)) { e.preventDefault(); controls[(next + controls.length) % controls.length].focus() }
+      }
+    })
+  })
+  var refreshButton = document.createElement('button'), refreshStatus = document.createElement('span')
+  refreshButton.id = 'bc-refresh'; refreshButton.className = 'bc-btn'; refreshButton.type = 'button'; refreshButton.textContent = '刷新'
+  refreshStatus.id = 'bc-refresh-status'; refreshStatus.className = 'bc-note'; refreshStatus.setAttribute('role', 'status')
+  document.querySelector('.bc-controls').appendChild(refreshButton)
+  document.querySelector('.bc-controls').appendChild(refreshStatus)
   // 清理旧版公共网页中的参与者授权；管理员授权独立保留。
   window.AppAuth.clear('challenge_join')
   function el(id) { return document.getElementById(id) }
@@ -41,7 +78,13 @@
   function go(n, smooth) {
     index = Math.max(0, Math.min(tasks.length - 1, n))
     var card = track.children[index]
-    if (card) track.scrollTo({ left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' })
+    if (card) {
+      var left = card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2
+      if (smooth && typeof track.scrollTo === 'function') {
+        try { track.scrollTo({ left: left, behavior: 'smooth' }) }
+        catch (e) { track.scrollLeft = left }
+      } else track.scrollLeft = left
+    }
     updatePosition()
   }
   function render() {
@@ -80,15 +123,15 @@
     } finally { if (version === qrVersion) el('bc-join-loading').hidden = true }
   }
   // 只刷新公开汇总；二维码不因任何用户报名而关闭或绑定账号。
-  async function refreshPublic() {
-    if (document.hidden || refreshing || loading || editor.open || el('bc-participants').open) return
-    var ids = [tasks[index] && tasks[index].id, qrTask && qrTask.id].filter(function (id, i, all) { return id && all.indexOf(id) === i })
+  async function refreshPublic(targetIds) {
+    if (document.hidden || refreshing || loading || editor.open || el('bc-participants').open) return false
+    var ids = targetIds || [tasks[index] && tasks[index].id, qrTask && qrTask.id].filter(function (id, i, all) { return id && all.indexOf(id) === i })
     refreshing = true
     try {
-      await Promise.all(ids.map(async function (id) {
+      var results = await Promise.all(ids.map(async function (id) {
         try {
           var d = await call('detail', { id: id }), fresh = d.task
-          if (!fresh || fresh.id !== id) return
+          if (!fresh || fresh.id !== id) return false
           var t = tasks.find(function (item) { return item.id === id })
           if (t) { t.participant_count = fresh.participant_count; t.completed_count = fresh.completed_count; t.first_passed = fresh.first_passed }
           var card = Array.prototype.find.call(track.children, function (item) { return item.dataset.id === id })
@@ -98,11 +141,71 @@
             if (firstBox && C.firstPassed) firstBox.innerHTML = C.firstPassed(fresh.first_passed)
           }
           if (qrTask && qrTask.id === id) el('bc-join-counts').textContent = counts(fresh)
-        } catch (e) { /* 短暂失败不关闭二维码，下次继续刷新。 */ }
+          return true
+        } catch (e) { return false }
       }))
+      return results.length > 0 && results.every(function (ok) { return ok })
     } finally { refreshing = false }
   }
-  async function load(more) {
+  function scheduleBurst(id, burst, delay) {
+    if (!document.hidden) burst.timer = setTimeout(function () { runBurst(id, burst) }, delay)
+  }
+  async function runBurst(id, burst) {
+    burst.timer = null
+    if (scanBursts[id] !== burst || document.hidden) return
+    if (refreshing || loading || editor.open || el('bc-participants').open) { scheduleBurst(id, burst, 500); return }
+    burst.running = true
+    var ok
+    try { ok = await refreshPublic([id]) } finally { burst.running = false }
+    if (scanBursts[id] !== burst) return
+    burst.attempts++
+    refreshStatus.textContent = ok ? '扫码后已刷新 ' + burst.attempts + '/3 次' : '自动刷新暂未成功，可手动刷新'
+    if (burst.attempts === 3) delete scanBursts[id]
+    else scheduleBurst(id, burst, burst.attempts === 1 ? 5000 : 10000)
+  }
+  function onNewScan(id) {
+    if (scanBursts[id]) clearTimeout(scanBursts[id].timer)
+    var burst = { attempts: 0, timer: null, running: false }
+    scanBursts[id] = burst
+    scheduleBurst(id, burst, 0)
+  }
+  async function checkScans() {
+    if (!scanRefreshSupported || scanChecking || document.hidden || loading) return
+    var ids = [tasks[index] && tasks[index].id, qrTask && qrTask.id].filter(function (id, i, all) { return id && all.indexOf(id) === i })
+    if (!ids.length) return
+    scanChecking = true
+    try {
+      var d = await call('scan_activity', { ids: ids })
+      ;(d.activity || []).forEach(function (item) {
+        if (item.unavailable || ids.indexOf(item.id) < 0 || !Number.isFinite(item.sequence)) return
+        if (scanVersions[item.id] !== undefined && item.sequence > scanVersions[item.id]) onNewScan(item.id)
+        scanVersions[item.id] = item.sequence
+      })
+    } catch (e) { /* 事件检测不刷新任务、不关闭二维码；手动刷新仍可用。 */ }
+    finally { scanChecking = false }
+  }
+  function startScanWatch() {
+    if (!scanRefreshSupported || document.hidden) return
+    if (!scanTimer) scanTimer = setInterval(checkScans, 5000)
+    Object.keys(scanBursts).forEach(function (id) { if (!scanBursts[id].timer && !scanBursts[id].running) scheduleBurst(id, scanBursts[id], 0) })
+    checkScans()
+  }
+  function pauseScanWatch() {
+    clearInterval(scanTimer); scanTimer = null
+    Object.keys(scanBursts).forEach(function (id) { clearTimeout(scanBursts[id].timer); scanBursts[id].timer = null })
+  }
+  async function manualRefresh() {
+    if (manualRefreshing || loading || refreshing) return
+    manualRefreshing = true; refreshButton.disabled = true; el('bc-join-refresh').disabled = true
+    refreshStatus.textContent = '正在刷新…'
+    try {
+      var ok
+      if (joinDialog.open && qrTask) ok = await refreshPublic([qrTask.id])
+      else { await load(false, true); ok = !el('bc-error').textContent }
+      refreshStatus.textContent = ok ? '已刷新' : '刷新失败，请重试'
+    } finally { manualRefreshing = false; refreshButton.disabled = false; el('bc-join-refresh').disabled = false }
+  }
+  async function load(more, keepSelection) {
     if (loading) return
     loading = true
     error('bc-error', null)
@@ -110,13 +213,16 @@
       var keep = tasks[index] && tasks[index].id
       var d = await call('list', { offset: more ? offset : 0, limit: 20 })
       skillRewardsSupported = d.skill_rewards_supported === true
+      scanRefreshSupported = d.scan_refresh_supported === true
       offset = (more ? offset : 0) + d.tasks.length
       tasks = more ? tasks.concat(d.tasks.filter(function (t) { return !tasks.some(function (old) { return old.id === t.id }) })) : d.tasks
-      var requested = new URLSearchParams(location.search).get('id')
-      if (!more && requested && !tasks.some(function (t) { return t.id === requested })) {
-        try { var detail = await call('detail', { id: requested }); tasks.unshift(detail.task) }
+      var requested = keepSelection ? null : new URLSearchParams(location.search).get('id')
+      var requestedOrKept = requested || keep
+      if (!more && requestedOrKept && !tasks.some(function (t) { return t.id === requestedOrKept })) {
+        try { var detail = await call('detail', { id: requestedOrKept }); tasks.unshift(detail.task) }
         catch (e) { error('bc-error', e); requested = null; history.replaceState(null, '', location.pathname) }
       }
+      tasks.forEach(function (t) { if (scanVersions[t.id] === undefined) scanVersions[t.id] = t.scan_sequence || 0 })
       var target = (!more && requested) || keep
       index = Math.max(0, tasks.findIndex(function (t) { return t.id === target }))
       el('bc-more').hidden = !d.has_more
@@ -124,7 +230,7 @@
       el('bc-loading').textContent = '暂无悬赏挑战，敬请期待'
       render()
     } catch (e) { error('bc-error', e); el('bc-loading').hidden = true }
-    finally { loading = false }
+    finally { loading = false; startScanWatch() }
   }
   function localTime(ms) { return new Date(ms + 8 * 3600000).toISOString().slice(0, 16) }
   function fromLocal(s) { return new Date(s + ':00+08:00').getTime() }
@@ -282,12 +388,12 @@
   el('bc-roster-more').onclick = async function () { this.disabled = true; try { await loadRoster(true) } catch (e) { error('bc-roster-error', e) } finally { this.disabled = false } }
   el('bc-join-close').onclick = function () { joinDialog.close() }
   el('bc-join-retry').onclick = function () { if (qrTask) showJoinCode(qrTask, true) }
+  el('bc-join-refresh').onclick = manualRefresh
+  refreshButton.onclick = manualRefresh
   joinDialog.addEventListener('close', function () { ++qrVersion; qrTask = null })
-  function startRefresh() { if (!refreshTimer) refreshTimer = setInterval(refreshPublic, 15000) }
-  window.addEventListener('pagehide', function () { clearInterval(refreshTimer); refreshTimer = null })
-  window.addEventListener('pageshow', startRefresh)
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshPublic() })
-  startRefresh()
+  window.addEventListener('pagehide', pauseScanWatch)
+  window.addEventListener('pageshow', startScanWatch)
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseScanWatch(); else startScanWatch() })
   window.addEventListener('resize', function () { go(index, false) })
   async function init() {
     await load(false)

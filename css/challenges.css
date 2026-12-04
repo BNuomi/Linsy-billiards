@@ -1,7 +1,7 @@
 .bc-site { color-scheme: light; --background:#f5f6f8; --card:#fff; --foreground:#1d1d1f; --muted-foreground:#6e6e73; --primary:#007aff; --secondary:#eef1f5; --border:#dfe3e8; }
 .bc-site.dark { color-scheme: dark; --background:#1c1c1e; --card:#2c2c2e; --foreground:#f5f5f7; --muted-foreground:#a1a1a6; --primary:#3dd685; --secondary:#353538; --border:#48484a; }
 .bc-site * { box-sizing:border-box; }
-.bc-page { margin:0; font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif; background:var(--background); color:var(--foreground); }
+.bc-page { margin:0; font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif; background:var(--background); color:var(--foreground); }
 .bc-page a { color:var(--primary); }
 .bc-header { max-width:1160px; padding:40px 20px 8px; margin:auto; }
 .bc-header h1 { font-size:34px; margin:8px 0; }
@@ -20,8 +20,8 @@
 .bc-skill-reward { display:block; color:var(--muted-foreground); margin-top:6px; font-size:12px; }
 .bc-banner .bc-skill-reward { color:#b8c9be; }
 .bc-btn:disabled { opacity:.45; cursor:default; }
-.bc-track { position:relative; display:flex; gap:24px; overflow-x:auto; scroll-snap-type:x mandatory; padding:24px max(20px,calc((100vw - 900px)/2)); scrollbar-width:thin; }
-.bc-card { display:flex; flex:0 0 min(900px,calc(100vw - 40px)); width:min(900px,calc(100vw - 40px)); align-items:stretch; border:1px solid var(--border); background:var(--card); border-radius:24px; overflow:hidden; scroll-snap-align:center; transform:scale(.96); opacity:.65; transition:transform .25s,opacity .25s; }
+.bc-track { position:relative; display:flex; gap:24px; overflow-x:auto; scroll-snap-type:x mandatory; padding:24px 20px; padding:24px max(20px,calc((100vw - 900px)/2)); scrollbar-width:thin; }
+.bc-card { display:flex; flex:0 0 900px; width:900px; max-width:calc(100vw - 40px); align-items:stretch; border:1px solid var(--border); background:var(--card); border-radius:24px; overflow:hidden; scroll-snap-align:center; transform:scale(.96); opacity:.65; transition:transform .25s,opacity .25s; }
 .bc-card.is-current { transform:scale(1); opacity:1; box-shadow:0 14px 40px #00000012; }
 .bc-visual { flex:0 0 40%; min-width:0; display:flex; align-items:center; justify-content:center; background:#0d3a1e; padding:16px; }
 .bc-visual img { display:block; max-width:100%; max-height:640px; object-fit:contain; }
@@ -30,7 +30,7 @@
 .bc-eyebrow { color:var(--primary); font-weight:700; letter-spacing:.08em; font-size:12px; }
 .bc-objective { white-space:pre-wrap; margin:0 0 20px; }
 .bc-facts { display:grid; gap:16px; margin:0; }
-.bc-facts dt { color:var(--muted-foreground); font-size:12px; }
+.bc-facts dt { color:var(--muted-foreground); font-size:14px; }
 .bc-facts dd { margin:4px 0 0; white-space:pre-wrap; }
 .bc-facts small { display:block; color:var(--muted-foreground); }
 .bc-card-actions { display:flex; flex-wrap:wrap; gap:8px; padding-top:22px; }
@@ -42,10 +42,12 @@
 .bc-thumb span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:6px; }
 .bc-thumb[aria-current=true] { border-color:var(--primary); }
 .bc-empty { text-align:center; padding:64px 20px; color:var(--muted-foreground); }
-.bc-dialog { width:min(680px,calc(100vw - 24px)); max-height:90vh; border:1px solid var(--border); border-radius:20px; padding:24px; background:var(--card); color:var(--foreground); }
+.bc-dialog { width:680px; max-width:calc(100vw - 24px); max-height:90vh; overflow:auto; border:1px solid var(--border); border-radius:20px; padding:24px; background:var(--card); color:var(--foreground); }
+.bc-dialog:not([open]) { display:none; }
+.bc-dialog-fallback[open] { display:block; position:fixed; top:50%; left:50%; margin:0; transform:translate(-50%,-50%); z-index:1000; box-shadow:0 0 0 100vmax #0009; }
 .bc-dialog::backdrop { background:#0009; }
 .bc-dialog h2 { margin-top:0; }
-.bc-join-dialog { max-width:440px; }
+.bc-join-dialog { width:440px; }
 .bc-join-code { display:flex; align-items:center; justify-content:center; min-height:240px; margin:20px 0; }
 .bc-join-code img { display:block; width:260px; max-width:100%; height:auto; border:10px solid #fff; border-radius:12px; box-sizing:border-box; background:#fff; }
 .bc-form { display:grid; gap:16px; }
@@ -57,17 +59,40 @@
 .bc-roster li { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding:12px 0; }
 .bc-error { color:#d93930; white-space:pre-wrap; }
 [hidden] { display:none!important; }
-/* 电子屏沿用舞台尺寸，卡片内容与图片均限制在一屏。 */
-.bn-slide.bc-banner { align-items:center; padding:24px; background:#10291e; color:#f5f5f7; box-sizing:border-box; }
-.bc-banner .bc-details { padding:clamp(12px,2vw,32px); overflow:auto; max-height:100%; }
-.bc-banner .bc-visual { height:100%; max-height:100%; padding:0; background:transparent; }
+/* 电子屏：球形图片占满舞台，说明独立叠在左下角，不再挤压图片。 */
+.bn-slide.bc-banner { display:block; padding:0; background:#10291e; color:#fff; box-sizing:border-box; }
+.bc-banner .bc-visual { position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%; padding:0; background:transparent; }
 .bn-slide { pointer-events:none; }
 .bn-slide.is-active { pointer-events:auto; }
-.bc-banner .bc-visual img { width:auto!important; height:auto!important; max-width:100%; max-height:100%; object-fit:contain; margin:auto; }
+.bc-banner .bc-visual img { width:100%!important; height:100%!important; max-width:100%; max-height:100%; object-fit:contain; margin:0; }
+.bc-banner .bc-details { position:absolute; left:0; right:0; bottom:0; padding:56px 40px 48px; padding:clamp(32px,5vh,80px) clamp(20px,3.7vw,64px) 48px; max-height:62%; overflow:auto; box-sizing:border-box; background:linear-gradient(transparent,rgba(3,17,12,.88) 18%,rgba(3,17,12,.96)); text-shadow:0 2px 5px #000; font-size:20px; font-size:clamp(16px,2vw,26px); line-height:1.5; }
 .bc-banner .bc-eyebrow,.bc-banner a { color:#6ee7a6; }
-.bc-banner .bc-facts dt,.bc-banner small { color:#b8c9be; }
-.bc-banner .bc-details h2 { font-size:clamp(20px,3vw,42px); }
-.bc-banner .bc-objective { max-height:25vh; overflow:auto; }
+.bc-banner .bc-eyebrow { font-size:16px; font-size:clamp(14px,1.7vw,22px); }
+.bc-banner .bc-facts { display:flex; flex-wrap:wrap; gap:12px 28px; }
+.bc-banner .bc-facts > div { flex:1 1 28%; min-width:0; }
+.bc-banner .bc-facts dt,.bc-banner small { color:#d3e3da; font-size:16px; font-size:clamp(14px,1.6vw,20px); }
+.bc-banner .bc-details h2 { font-size:40px; font-size:clamp(28px,4vw,56px); margin:8px 0 12px; }
+.bc-banner .bc-objective { margin-bottom:18px; font-size:24px; font-size:clamp(18px,2.6vw,34px); }
+.bc-banner .bc-skill-tag { font-size:inherit; }
+.bc-banner .bc-skill-reward { color:#d3e3da; }
+/* 9:16 广告机一次展示一项，保留完整球形与两列任务信息。 */
+@media (orientation:portrait) and (min-width:621px) {
+  .bc-header { padding:28px 32px 0; }
+  .bc-header h1 { font-size:42px; }
+  .bc-header-actions { font-size:20px; }
+  .bc-track { padding:20px 32px; }
+  .bc-card { flex:0 0 calc(100vw - 64px); width:calc(100vw - 64px); max-width:none; flex-direction:column; }
+  .bc-card .bc-visual { flex:none; height:44vh; max-height:880px; padding:20px; }
+  .bc-card .bc-visual img { width:100%; height:100%; max-height:100%; }
+  .bc-card .bc-details { padding:24px 32px; font-size:20px; }
+  .bc-card .bc-details h2 { font-size:34px; }
+  .bc-card .bc-facts { grid-template-columns:1fr 1fr; gap:12px 24px; }
+  .bc-card .bc-facts dt { font-size:16px; }
+  .bc-card .bc-eyebrow,.bc-card .bc-skill-tag { font-size:16px; }
+  .bc-card-actions { padding-top:18px; }
+  .bc-bottom { padding:0 32px 24px; }
+  .bc-page .bc-btn { min-height:48px; }
+}
 @media(max-width:620px) {
   .bc-card { flex-direction:column; }
   .bc-visual { flex:none; height:340px; }
@@ -75,7 +100,7 @@
   .bc-details { padding:20px; }
   .bc-header h1 { font-size:28px; }
 }
-.bn-portrait .bc-banner { flex-direction:column; padding:18px; }
-.bn-portrait .bc-banner .bc-visual { flex:0 0 48%; height:48%; min-height:0; width:100%; }
-.bn-portrait .bc-banner .bc-details { flex:1; width:100%; padding:16px; overflow:auto; }
-.bn-portrait .bc-banner .bc-facts { gap:8px; }
+.bn-portrait .bc-banner .bc-facts > div { flex-basis:42%; }
+@media (prefers-reduced-motion:reduce) {
+  .bc-card { transition:none; }
+}
