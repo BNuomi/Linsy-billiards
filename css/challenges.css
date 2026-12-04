@@ -45,6 +45,9 @@
 .bc-dialog { width:min(680px,calc(100vw - 24px)); max-height:90vh; border:1px solid var(--border); border-radius:20px; padding:24px; background:var(--card); color:var(--foreground); }
 .bc-dialog::backdrop { background:#0009; }
 .bc-dialog h2 { margin-top:0; }
+.bc-join-dialog { max-width:440px; }
+.bc-join-code { display:flex; align-items:center; justify-content:center; min-height:240px; margin:20px 0; }
+.bc-join-code img { display:block; width:260px; max-width:100%; height:auto; border:10px solid #fff; border-radius:12px; box-sizing:border-box; background:#fff; }
 .bc-form { display:grid; gap:16px; }
 .bc-form label { display:grid; gap:6px; font-weight:600; }
 .bc-form input,.bc-form textarea,.bc-form select { width:100%; min-width:0; padding:10px; border:1px solid var(--border); border-radius:9px; background:var(--background); color:var(--foreground); font:inherit; }

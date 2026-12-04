@@ -8,6 +8,9 @@ window.ChallengeCards = (function () {
     return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes())
   }
   function status(t) { return Date.now() < t.starts_at ? '即将开始' : (Date.now() >= t.ends_at ? '已结束' : '挑战中') }
+  function firstPassed(first) {
+    return first ? '<a href="./member-detail.html?id=' + encodeURIComponent(first.member_id) + '">' + esc(first.name) + '</a><small>' + time(first.confirmed_at) + '</small>' : '等待首位挑战者通关'
+  }
   function card(t) {
     var first = t.first_passed
     return '<div class="bc-visual">' + (t.url ? '<img src="' + esc(t.url) + '" alt="' + esc(t.title) + ' 球形截图" draggable="false">' : '<span>暂无球形截图</span>') + '</div>' +
@@ -17,8 +20,8 @@ window.ChallengeCards = (function () {
       '<div><dt>奖品范围</dt><dd>' + esc(t.prize) + '</dd></div>' +
       '<div><dt>发布时间</dt><dd>' + time(t.published_at) + '</dd></div>' +
       '<div><dt>挑战有效期（北京时间）</dt><dd>' + time(t.starts_at) + ' 至 ' + time(t.ends_at) + '</dd></div>' +
-      '<div><dt>参与人数</dt><dd>' + (t.participant_count || 0) + ' 人 · 已通关 ' + (t.completed_count || 0) + ' 人</dd></div>' +
-      '<div><dt>首个通关会员</dt><dd>' + (first ? '<a href="./member-detail.html?id=' + encodeURIComponent(first.member_id) + '">' + esc(first.name) + '</a><small>' + time(first.confirmed_at) + '</small>' : '等待首位挑战者通关') + '</dd></div></dl></div>'
+      '<div><dt>参与人数</dt><dd class="bc-participant-count">' + (t.participant_count || 0) + ' 人 · 已通关 ' + (t.completed_count || 0) + ' 人</dd></div>' +
+      '<div><dt>首个通关会员</dt><dd class="bc-first-passed">' + firstPassed(first) + '</dd></div></dl></div>'
   }
-  return { card: card, esc: esc, time: time, status: status }
+  return { card: card, esc: esc, time: time, status: status, firstPassed: firstPassed }
 })()
