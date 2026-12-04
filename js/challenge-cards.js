@@ -13,6 +13,7 @@ window.ChallengeCards = (function () {
     return '<div class="bc-visual">' + (t.url ? '<img src="' + esc(t.url) + '" alt="' + esc(t.title) + ' 球形截图" draggable="false">' : '<span>暂无球形截图</span>') + '</div>' +
       '<div class="bc-details"><div class="bc-eyebrow">悬赏挑战 · ' + status(t) + '</div><h2>' + esc(t.title) + '</h2>' +
       '<p class="bc-objective">' + esc(t.objective) + '</p><dl class="bc-facts">' +
+      ((t.skills || []).length ? '<div><dt>所需杆法</dt><dd><span class="bc-skill-tags">' + t.skills.map(function (s) { return '<span class="bc-skill-tag">' + esc(s.name) + '</span>' }).join('') + '</span><small class="bc-skill-reward">首次通关各 +1 熟练度 · 上限 10 · 每人仅奖励一次</small></dd></div>' : '') +
       '<div><dt>奖品范围</dt><dd>' + esc(t.prize) + '</dd></div>' +
       '<div><dt>发布时间</dt><dd>' + time(t.published_at) + '</dd></div>' +
       '<div><dt>挑战有效期（北京时间）</dt><dd>' + time(t.starts_at) + ' 至 ' + time(t.ends_at) + '</dd></div>' +

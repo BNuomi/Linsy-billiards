@@ -1,6 +1,7 @@
 (function () {
   var C = window.ChallengeCards, tasks = [], index = 0, offset = 0, editing = null, rosterTask = null
   var roster = [], saving = false, loading = false, confirming = false, selectedShot = null
+  var skillRewardsSupported = false, skillsReady = false, skillsLoading = false, editorVersion = 0
   var track = document.getElementById('bc-track'), thumbs = document.getElementById('bc-thumbs')
   var form = document.getElementById('bc-form'), editor = document.getElementById('bc-editor')
   function el(id) { return document.getElementById(id) }
@@ -63,6 +64,7 @@
     try {
       var keep = tasks[index] && tasks[index].id
       var d = await call('list', { offset: more ? offset : 0, limit: 20 })
+      skillRewardsSupported = d.skill_rewards_supported === true
       offset = (more ? offset : 0) + d.tasks.length
       tasks = more ? tasks.concat(d.tasks.filter(function (t) { return !tasks.some(function (old) { return old.id === t.id }) })) : d.tasks
       var requested = new URLSearchParams(location.search).get('id')
@@ -81,6 +83,36 @@
   }
   function localTime(ms) { return new Date(ms + 8 * 3600000).toISOString().slice(0, 16) }
   function fromLocal(s) { return new Date(s + ':00+08:00').getTime() }
+  function selectedSkillIds() {
+    return Array.prototype.map.call(form.querySelectorAll('[name="skill_ids"]:checked'), function (input) { return input.value })
+  }
+  async function loadSkills(ids) {
+    var version = ++editorVersion
+    skillsReady = false
+    skillsLoading = true
+    el('bc-skills').innerHTML = ''
+    el('bc-skills-retry').hidden = true
+    el('bc-skill-note').textContent = '正在加载杆法目录…'
+    try {
+      var d = await window.AppCloud.call('skillPractice', { action: 'getCatalog' })
+      if (version !== editorVersion) return
+      var catalog = (d.skills || []).slice()
+      ;((editing && editing.skills) || []).forEach(function (s) {
+        if (ids.indexOf(s.skill_id) >= 0 && !catalog.some(function (item) { return item.skill_id === s.skill_id })) catalog.push({ skill_id: s.skill_id, name: s.name + '（已下架，可保留或取消）' })
+      })
+      el('bc-skills').innerHTML = catalog.map(function (s) {
+        return '<label class="bc-skill-choice"><input type="checkbox" name="skill_ids" value="' + C.esc(s.skill_id) + '"' + (ids.indexOf(s.skill_id) >= 0 ? ' checked' : '') + '><span>' + C.esc(s.name) + '</span></label>'
+      }).join('')
+      skillsReady = true
+      el('bc-skills').querySelectorAll('input').forEach(function (input) { input.disabled = !skillRewardsSupported })
+      el('bc-skill-note').textContent = !skillRewardsSupported ? '杆法关联尚未启用：需先上传新版 bountyChallenges 云函数。当前仍可保存其他任务信息。'
+        : (catalog.length ? '首次通关时，所选杆法熟练度各 +1，上限 10；同一会员同一挑战只奖励一次。' : '暂无启用的杆法，请先在杆法管理中添加。')
+    } catch (e) {
+      if (version !== editorVersion) return
+      el('bc-skill-note').textContent = '杆法目录暂不可用，本次保存保留原关联。可重新加载后选择。'
+      el('bc-skills-retry').hidden = false
+    } finally { if (version === editorVersion) skillsLoading = false }
+  }
   async function openEditor(t, shot) {
     try {
       await window.AppAuth.ensure('challenge_admin')
@@ -98,6 +130,7 @@
       select.innerHTML = '<option value="">选择已同步的练球图截图</option>'
       if (t) select.add(new Option('保留当前截图', t.file_id, true, true))
       editor.showModal()
+      loadSkills((t && t.skill_ids) || (shot && shot.skill_ids) || [])
       try {
         var d = await window.AppCloud.call('practiceShots', { action: 'list' })
         ;(d.shots || []).forEach(function (s) { if (!t || s.file_id !== t.file_id) select.add(new Option(C.time(s.created_at) + ' · ' + (s.created_by_name || '练球图'), s.file_id)) })
@@ -124,10 +157,15 @@
     saving = true; el('bc-submit').disabled = true; el('bc-cancel').disabled = true
     error('bc-form-error', null)
     try {
+      if (skillRewardsSupported && skillsLoading) throw new Error('杆法目录正在加载，请稍后保存')
       var data = { id: editing && editing.id, revision: editing && editing.revision,
         title: form.elements.title.value, objective: form.elements.objective.value, prize: form.elements.prize.value,
         starts_at: fromLocal(form.elements.starts_at.value), ends_at: fromLocal(form.elements.ends_at.value),
         status: form.elements.status.value, file_id: form.elements.file_id.value }
+      if (skillRewardsSupported && skillsReady) {
+        data.skill_ids = selectedSkillIds()
+        if (data.skill_ids.length > 5) throw new Error('最多选择 5 项杆法')
+      }
       if (form.elements.image.files[0]) data.image_base64 = await compress(form.elements.image.files[0])
       else if (selectedShot && !data.file_id) data.image_base64 = await compress(await (await fetch(selectedShot.dataUrl)).blob())
       if (!data.file_id && !data.image_base64) throw new Error('请选择或上传球形截图')
@@ -165,12 +203,13 @@
   el('bc-roster').addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-member]')
     if (!btn || confirming) return
-    if (!window.confirm('确认该会员已完成挑战目标？确认后计入通关记录。')) return
+    if (!window.confirm('确认该会员已完成挑战目标？确认后计入通关记录。' + ((rosterTask.skill_ids || []).length ? '首次通关时，关联杆法熟练度各 +1（上限 10），重复确认不重复奖励。' : ''))) return
     confirming = true; btn.disabled = true
     try {
       await authorize('challenge_admin', el('bc-participants'))
       await call('confirm_pass', { id: rosterTask.id, member_id: btn.dataset.member }, 'challenge_admin')
       await loadRoster(false); await load(false)
+      window.AppUI.toast('通关已确认' + ((rosterTask.skill_ids || []).length ? '，杆法熟练度已更新' : ''), 'success')
     } catch (err) { error('bc-roster-error', err) }
     finally { confirming = false; btn.disabled = false }
   })
@@ -189,13 +228,16 @@
   el('bc-next').onclick = function () { go(index + 1, true) }
   el('bc-create').onclick = function () { openEditor(null) }
   el('bc-more').onclick = function () { load(true) }
+  el('bc-skills-retry').onclick = function () { loadSkills((editing && editing.skill_ids) || (selectedShot && selectedShot.skill_ids) || []) }
+  el('bc-skills').addEventListener('change', function (event) {
+    if (selectedSkillIds().length > 5) { event.target.checked = false; window.AppUI.toast('最多选择 5 项杆法', 'error') }
+  })
   el('bc-cancel').onclick = function () { editor.close() }
   form.elements.file_id.addEventListener('change', function () { el('bc-selected-shot').hidden = !selectedShot || !!this.value || !!form.elements.image.files[0] })
   form.elements.image.addEventListener('change', function () { el('bc-selected-shot').hidden = !selectedShot || !!form.elements.file_id.value || !!this.files[0] })
   editor.addEventListener('cancel', function (e) { if (saving) e.preventDefault() })
   el('bc-roster-close').onclick = function () { el('bc-participants').close() }
   el('bc-roster-more').onclick = async function () { this.disabled = true; try { await loadRoster(true) } catch (e) { error('bc-roster-error', e) } finally { this.disabled = false } }
-  el('bc-theme').onclick = function () { document.documentElement.classList.toggle('dark'); try { localStorage.setItem('billiards-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light') } catch (e) {} }
   window.addEventListener('resize', function () { go(index, false) })
   async function init() {
     await load(false)

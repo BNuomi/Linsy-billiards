@@ -29,6 +29,7 @@
       }
       renderProfile(d)
       renderStats(d)
+      renderSkillProficiency(d.skillProficiency)
       renderChart(d.trend || [])
       renderMatches(d.matches || [])
       renderH2h(d.h2h || [])
@@ -50,6 +51,7 @@
     hide('md-trend-section')
     hide('md-matches-section')
     hide('md-h2h-section')
+    hide('md-skills-section')
     var tip = el('md-hidden-tip')
     if (tip) tip.style.display = ''
   }
@@ -57,6 +59,22 @@
   function hide(id) {
     var n = el(id)
     if (n) n.style.display = 'none'
+  }
+
+  function renderSkillProficiency(data) {
+    var box = el('md-skills-distribution')
+    if (!box) return
+    box.innerHTML = ''
+    if (!data || !Array.isArray(data.distribution)) {
+      setText('md-skills-summary', '杆法熟练度统计暂未提供')
+      return
+    }
+    if (!data.total_skills) { setText('md-skills-summary', '暂无启用的杆法项'); return }
+    setText('md-skills-summary', '共 ' + data.total_skills + ' 项 · 已有熟练度 ' + data.practiced_skills + ' 项 · 已掌握 ' + data.mastered_count + ' 项')
+    box.innerHTML = data.distribution.filter(function (item) { return item.count > 0 || item.level === 0 }).map(function (item) {
+      var level = Number(item.level) || 0, count = Number(item.count) || 0
+      return '<div class="md-skills-row" data-level="' + level + '"><span>熟练度 ' + level + '</span><progress max="' + data.total_skills + '" value="' + count + '" aria-label="熟练度 ' + level + '，' + count + ' 项"></progress><strong>' + count + ' 项</strong></div>'
+    }).join('')
   }
 
   function renderProfile(d) {

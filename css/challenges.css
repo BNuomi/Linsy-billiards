@@ -3,9 +3,6 @@
 .bc-site * { box-sizing:border-box; }
 .bc-page { margin:0; font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif; background:var(--background); color:var(--foreground); }
 .bc-page a { color:var(--primary); }
-.bc-nav { display:flex; flex-wrap:wrap; align-items:center; gap:20px; padding:16px max(20px,calc((100% - 1160px)/2)); border-bottom:1px solid var(--border); background:var(--card); }
-.bc-nav strong { margin-right:auto; }
-.bc-nav a { text-decoration:none; }
 .bc-header { max-width:1160px; padding:40px 20px 8px; margin:auto; }
 .bc-header h1 { font-size:34px; margin:8px 0; }
 .bc-header p,.bc-note { color:var(--muted-foreground); }
@@ -14,6 +11,14 @@
 .bc-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:8px 16px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--foreground); cursor:pointer; font:inherit; text-decoration:none; }
 .bc-btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
 .bc-site.dark .bc-btn.primary { color:#0a1f14; }
+.bc-skill-field { border:1px solid var(--border); border-radius:12px; padding:12px; margin:0; min-width:0; }
+.bc-skill-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; max-height:220px; overflow:auto; }
+.bc-form .bc-skill-choice { display:flex; flex-direction:row; align-items:flex-start; gap:8px; font-size:14px; }
+.bc-form .bc-skill-choice input { width:18px; height:18px; margin:3px 0 0; flex:none; }
+.bc-skill-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.bc-skill-tag { padding:2px 9px; border:1px solid currentColor; border-radius:999px; font-size:13px; }
+.bc-skill-reward { display:block; color:var(--muted-foreground); margin-top:6px; font-size:12px; }
+.bc-banner .bc-skill-reward { color:#b8c9be; }
 .bc-btn:disabled { opacity:.45; cursor:default; }
 .bc-track { position:relative; display:flex; gap:24px; overflow-x:auto; scroll-snap-type:x mandatory; padding:24px max(20px,calc((100vw - 900px)/2)); scrollbar-width:thin; }
 .bc-card { display:flex; flex:0 0 min(900px,calc(100vw - 40px)); width:min(900px,calc(100vw - 40px)); align-items:stretch; border:1px solid var(--border); background:var(--card); border-radius:24px; overflow:hidden; scroll-snap-align:center; transform:scale(.96); opacity:.65; transition:transform .25s,opacity .25s; }

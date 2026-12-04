@@ -31,18 +31,6 @@
     toast._t = setTimeout(function () { el.classList.remove('show') }, 2200)
   }
 
-  // 主题切换（与各管理页一致）
-  function initThemeToggle() {
-    var btn = $('theme-toggle')
-    if (!btn) return
-    btn.addEventListener('click', function () {
-      var root = document.documentElement
-      var dark = root.classList.toggle('dark')
-      root.classList.toggle('light', !dark)
-      try { localStorage.setItem('billiards-theme', dark ? 'dark' : 'light') } catch (e) {}
-    })
-  }
-
   function renderTierTabs() {
     $('tier-tabs').innerHTML = TIERS.map(function (t) {
       return '<button class="tier-tab ' + (state.activeTier === t.key ? 'is-active' : '') +
@@ -175,7 +163,6 @@
   }
 
   function bind() {
-    initThemeToggle()
     $('btn-add').addEventListener('click', function () { openModal(null) })
     $('btn-refresh').addEventListener('click', load)
     $('modal-cancel').addEventListener('click', closeModal)

@@ -2,71 +2,27 @@
  * 网页版公共 UI 层：导航链接、云端状态栏（演示数据管理，管理员扫码鉴权）、Toast、格式化工具
  */
 window.AppUI = (function () {
-  var NAV_ITEMS = [
-    { key: 'rankings', label: '积分排行', href: './rankings.html' },
-    { key: 'matches', label: '对战记录', href: './match-records.html' },
-    { key: 'competitions', label: '比赛', href: './competitions.html' },
-    { key: 'banner', label: '轮播图', href: './banner.html' },
-    { key: 'practice', label: '练球图', href: './practice-board.html' },
-    { key: 'skill', label: '杆法管理', href: './skill-admin.html' },
-    { key: 'member', label: '会员详情', href: './member-detail.html' },
-    { key: 'home', label: '首页', href: './index.html' }
-  ]
-
-  // 将设计稿中的占位导航（href="#"）替换为真实链接，并高亮当前页
-  // 同时按 NAV_ITEMS 标准顺序自动补齐页面中缺失的导航项（如后加的「杆法管理」）
+  var commonScript = document.currentScript && document.currentScript.src
+  // 兼容业务页面的旧入口；菜单定义、样式和主题事件均由 SiteNav 维护。
   function fixNav(activeKey) {
-    var rails = document.querySelectorAll('nav .rail, .rk-nav .rail, .webbar .rail')
-    rails.forEach(function (rail) {
-      var links = rail.querySelectorAll('a.link')
-      var labelMap = {}
-      links.forEach(function (a) {
-        var text = a.textContent.trim()
-        var item = NAV_ITEMS.filter(function (n) { return n.label === text })[0]
-        if (item) {
-          labelMap[item.key] = a
-          a.setAttribute('href', item.href)
-          if (item.key === activeKey) {
-            a.classList.add('is-active')
-            a.classList.add('active')
-            a.setAttribute('aria-current', 'page')
-          } else {
-            a.classList.remove('is-active')
-            a.classList.remove('active')
-            a.removeAttribute('aria-current')
-          }
-        }
-      })
-
-      // 补齐缺失项：只增不重排，已有链接位置与顺序保持不变
-      NAV_ITEMS.forEach(function (item, idx) {
-        if (labelMap[item.key]) return
-        var a = document.createElement('a')
-        a.className = 'link'
-        a.setAttribute('href', item.href)
-        a.textContent = item.label
-        if (item.key === activeKey) {
-          a.classList.add('is-active')
-          a.classList.add('active')
-          a.setAttribute('aria-current', 'page')
-        }
-        // 插入锚点：NAV_ITEMS 中排在它之后、页面里已存在的第一个链接
-        var anchor = null
-        for (var i = idx + 1; i < NAV_ITEMS.length; i++) {
-          if (labelMap[NAV_ITEMS[i].key]) { anchor = labelMap[NAV_ITEMS[i].key]; break }
-        }
-        if (anchor) {
-          rail.insertBefore(a, anchor)
-        } else {
-          // 后面没有现成链接时，插到主题切换按钮之前（按钮始终留在最右）
-          var toggle = rail.querySelector('.theme-toggle')
-          if (toggle) rail.insertBefore(a, toggle)
-          else rail.appendChild(a)
-        }
-        labelMap[item.key] = a
-      })
+    if (window.SiteNav) { window.SiteNav.setActive(activeKey); return }
+    // 缓存中的旧 HTML 也接入共享组件，防止发布期间新旧资源混用导致菜单失效。
+    var navs = document.querySelectorAll('nav[aria-label="台球协会主导航"], nav.bc-nav')
+    if (!navs.length || !commonScript) return
+    navs.forEach(function (nav) {
+      if (!nav.getAttribute('data-site-nav')) nav.setAttribute('data-site-nav', activeKey || '')
     })
+    if (document.getElementById('site-nav-compat-loader')) return
+    var style = document.createElement('link')
+    style.rel = 'stylesheet'
+    style.href = new URL('../css/site-nav.css?v=20261204a', commonScript).href
+    document.head.appendChild(style)
+    var script = document.createElement('script')
+    script.id = 'site-nav-compat-loader'
+    script.src = new URL('./site-nav.js?v=20261204a', commonScript).href
+    document.head.appendChild(script)
   }
+  fixNav('')
 
   function fmtDate(ts) {
     if (!ts) return '-'
@@ -223,19 +179,13 @@ window.AppUI = (function () {
     mountEmbedMode()
   }
 
-  // ---------- 窄竖屏（1080×1920 等 1:2~9:16 长条设备）兼容：全站统一注入 ----------
-  // 导航项增至 5 个后 360-540px 宽竖屏必溢出：收窄内边距/字号/间距，rail 横向可滑（保留全部入口可达）
+  // ---------- 窄屏内容区兼容；导航响应式规则在 site-nav.css 维护 ----------
   function mountResponsiveCompat() {
     if (document.getElementById('app-responsive-style')) return
     var style = document.createElement('style')
     style.id = 'app-responsive-style'
     style.textContent =
       '@media (max-width: 640px){' +
-      '.webbar{padding-left:14px !important;padding-right:14px !important;}' +
-      '.webbar .brand{font-size:15px !important;gap:8px !important;}' +
-      '.webbar .rail{gap:12px !important;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap !important;max-width:70vw;}' +
-      '.webbar .rail a{white-space:nowrap;font-size:12px !important;flex:none;}' +
-      '.webbar .rail a:not(.active){display:inline-flex !important;align-items:center;}' +
       '.page-container{padding-left:14px !important;padding-right:14px !important;}' +
       '}'
     document.head.appendChild(style)
