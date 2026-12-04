@@ -78,6 +78,7 @@
     setText('md-wins', (m.wins || 0) + ' / ' + total)
     setText('md-winrate', winRate + '%')
     setText('md-clears', m.clears || 0)
+    setText('md-challenges', d.completedChallenges || 0)
   }
 
   function renderChart(trend) {

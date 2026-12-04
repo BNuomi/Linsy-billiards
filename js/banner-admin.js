@@ -47,6 +47,7 @@
       banners = data.banners || []
       max = data.max || 10
       settings = data.settings || { effect: 'fade' }
+      document.getElementById('ba-challenge-duration').value = (settings.challenge_duration || 15000) / 1000
       if (data.defaults && data.defaults.duration) defaults.duration = data.defaults.duration
       pages = data.pages || []
       pageDefaults = data.page_defaults || null
@@ -61,6 +62,15 @@
       errEl.style.display = 'block'
     }
   }
+
+  document.getElementById('ba-save-challenges').addEventListener('click', async function () {
+    var btn = this, seconds = Number(document.getElementById('ba-challenge-duration').value)
+    if (!Number.isFinite(seconds) || seconds < 3 || seconds > 120) { toast('展示时长需在 3~120 秒之间', 'error'); return }
+    btn.disabled = true
+    try { await callWrite({ action: 'update_challenge_settings', duration: seconds * 1000 }); toast('挑战展示时长已保存，1 分钟内生效', 'success'); await load() }
+    catch (e) { toast(e.message || '保存失败', 'error') }
+    finally { btn.disabled = false }
+  })
 
   function render() {
     nEl.textContent = banners.length

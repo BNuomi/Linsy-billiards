@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" class="bc-site">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>悬赏挑战 · 台球协会</title>
+  <script>try { if (localStorage.getItem('billiards-theme') === 'dark') document.documentElement.classList.add('dark') } catch(e) {}</script>
+  <link rel="stylesheet" href="./css/challenges.css?v=20261204a">
+</head>
+<body class="bc-page">
+  <nav class="bc-nav"><strong>台球协会</strong><a href="./practice-board.html">练球图</a><a href="./banner.html">轮播图</a><a href="./rankings.html">积分排行</a><button class="bc-btn" id="bc-theme" type="button">切换主题</button></nav>
+  <main>
+    <header class="bc-header"><div class="bc-eyebrow">BOUNTY CHALLENGES</div><h1>悬赏挑战</h1><div class="bc-header-actions"><p>摆好球形，挑战目标。左右滑动查看任务，通关后由管理员或裁判确认。</p><button class="bc-btn primary" id="bc-create" type="button">＋ 发布挑战</button></div><div id="bc-error" class="bc-error" role="status"></div></header>
+    <div class="bc-empty" id="bc-loading">正在加载挑战…</div>
+    <section class="bc-track" id="bc-track" aria-label="悬赏任务，左右滑动切换" tabindex="0"></section>
+    <div class="bc-bottom"><div class="bc-controls"><button class="bc-btn" id="bc-prev" type="button">← 上一个</button><span id="bc-position" aria-live="polite"></span><button class="bc-btn" id="bc-next" type="button">下一个 →</button><button class="bc-btn" id="bc-more" type="button" hidden>加载更多</button></div><div class="bc-thumbs" id="bc-thumbs" aria-label="挑战缩略图"></div></div>
+  </main>
+  <dialog class="bc-dialog" id="bc-editor" aria-labelledby="bc-editor-title">
+    <h2 id="bc-editor-title">发布挑战</h2>
+    <form class="bc-form" id="bc-form">
+      <label>任务名称<input name="title" maxlength="80" required></label>
+      <label>挑战目标描述<textarea name="objective" maxlength="2000" required></textarea></label>
+      <label>奖品范围<textarea name="prize" maxlength="300" required placeholder="例如：首通奖励一支球杆；所有通关会员获得纪念奖牌"></textarea></label>
+      <label>开始时间（北京时间）<input name="starts_at" type="datetime-local" required></label>
+      <label>截止时间（北京时间）<input name="ends_at" type="datetime-local" required></label>
+      <label>云端球形截图<select name="file_id" id="bc-shot"><option value="">选择已同步的练球图截图</option></select></label>
+      <figure id="bc-selected-shot" hidden style="margin:0"><img id="bc-selected-image" alt="已选择的画板截图" style="display:block;max-width:100%;height:220px;object-fit:contain"><figcaption class="bc-note">已选择画板截图；发布时会与任务一起上传。也可选择其他云端截图或上传新图。</figcaption></figure>
+      <label>或上传球形截图<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="bc-note">截图可先在练球图画板保存并下载，再在此上传。上传新图将优先使用新图。</div>
+      <label>任务状态<select name="status"><option value="published">发布</option><option value="archived">下架（保留历史通关记录）</option></select></label>
+      <div class="bc-error" id="bc-form-error" role="status"></div>
+      <div class="bc-form-actions"><button class="bc-btn" id="bc-cancel" type="button">取消</button><button class="bc-btn primary" id="bc-submit" type="submit">保存并发布</button></div>
+    </form>
+  </dialog>
+  <dialog class="bc-dialog" id="bc-participants" aria-labelledby="bc-roster-title"><h2 id="bc-roster-title">参与者与通关确认</h2><p class="bc-note">请核实挑战目标已完成后确认；首通按首次确认时间确定，重复确认不重复计数。</p><div id="bc-roster-error" class="bc-error" role="status"></div><ul class="bc-roster" id="bc-roster"></ul><button class="bc-btn" id="bc-roster-more" type="button" hidden>更多参与者</button><button class="bc-btn" id="bc-roster-close" type="button">关闭</button></dialog>
+  <script src="./js/cloud.js?v=20260926a"></script><script src="./js/common.js?v=20261105a"></script><script src="./js/auth.js?v=20261204b"></script><script src="./js/challenge-cards.js?v=20261204a"></script><script src="./js/challenges.js?v=20261204a"></script>
+</body>
+</html>

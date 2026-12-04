@@ -17,6 +17,8 @@ window.AppAuth = (function () {
     banner_admin: 'wa_banner_admin',
     practice_admin: 'wa_practice_admin',
     skill_admin: 'wa_skill_admin',
+    challenge_admin: 'wa_challenge_admin',
+    challenge_join: 'wa_challenge_join',
     data_admin: 'wa_data_auth' // 与 common.js 状态栏「数据管理」同一存储键，授权互通
   }
   var PURPOSE_TIP = {
@@ -24,6 +26,8 @@ window.AppAuth = (function () {
     member_admin: '仅管理员可授权；授权后可在网页端管理会员角色、删除会员、级联改名',
     banner_admin: '仅管理员、裁判可授权；授权后可在网页端上传 / 删除 / 排序轮播图',
     practice_admin: '仅管理员、裁判可授权；授权后保存画板截图时自动同步到云端截图库，小程序端可浏览',
+    challenge_admin: '管理员、裁判可授权；用于发布、编辑悬赏挑战和确认会员通关',
+    challenge_join: '协会会员扫码后以本人身份参与悬赏挑战，通关由管理员或裁判确认',
     skill_admin: '仅管理员、裁判可授权；授权后可在网页端新增 / 编辑 / 下架杆法项'
   }
 

@@ -6,7 +6,7 @@
  * - 画笔工具：自由手绘笔迹（圆头折线），可选色、整体平移、双击删除、撤销
  * - 击球点控件：放大母球 + 虚线分上中下，固定位置不可拖动，点按/滑动设打点
  * - 力量条 / 杆速条控件：轨道点击/拖动调值，左侧标签区拖动换位；控件截图时一并包含
- * - 撤销 / 清空 / 保存截图；截图列举在侧栏（localStorage 持久化）
+ * - 选中元素删除 / 旋转；撤销 / 清空 / 保存截图；最新 5 张截图以 IndexedDB 持久化
  */
 window.PracticeBoard = (function () {
   var LOGICAL_W = 720
@@ -28,7 +28,9 @@ window.PracticeBoard = (function () {
   var SKILL_SEL_KEY = 'practice-board-skill-ids-v1'
   var MAX_SKILL_LINKS = 5
   var STATE_VER = 3 // v2：顶部控件区 170；v3：控件区加高至 254（新增杆速条），球/线 y 坐标随控件区高度迁移
-  var MAX_SHOTS = 30
+  var MAX_SHOTS = 5
+  var shots = [], shotDb = null, shotsReady = false, shotBusy = false
+  var viewerShots = [], viewerIndex = 0, viewerReturnFocus = null, viewerOverflow = ''
 
   /* 中八球配色：0=母球，1-7 全色，8 黑，9-15 花色（同 1-7 色） */
   var BALL_DEFS = [
@@ -209,7 +211,11 @@ window.PracticeBoard = (function () {
     c.restore()
   }
 
-  function drawBall(c, num, x, y, highlight) {
+  function drawBall(c, num, x, y, highlight, angle) {
+    c.save()
+    c.translate(x, y)
+    c.rotate((angle || 0) * Math.PI / 180)
+    c.translate(-x, -y)
     var def = BALL_DEFS[num]
     var stripe = num >= 9
     var R = ballR()
@@ -266,6 +272,7 @@ window.PracticeBoard = (function () {
       c.lineWidth = 2.5
       c.stroke()
     }
+    c.restore()
   }
 
   function rr(c, x, y, w, h, r) {
@@ -390,7 +397,7 @@ window.PracticeBoard = (function () {
       drawLine(c, l, !forExport && state.selected && state.selected.kind === 'line' && state.selected.id === l.id)
     })
     state.balls.forEach(function (b) {
-      drawBall(c, b.num, b.x, b.y, !forExport && state.selected && state.selected.kind === 'ball' && state.selected.id === b.id)
+      drawBall(c, b.num, b.x, b.y, !forExport && state.selected && state.selected.kind === 'ball' && state.selected.id === b.id, b.angle)
     })
     if (drag && drag.kind === 'line') {
       drawLine(c, { type: state.tool, color: state.lineColor, x1: drag.x1, y1: drag.y1, x2: drag.x2, y2: drag.y2 }, false)
@@ -405,6 +412,7 @@ window.PracticeBoard = (function () {
   }
 
   function render() {
+    renderSelection()
     if (!ctx) return
     ctx.save()
     ctx.setTransform(canvas._dpr, 0, 0, canvas._dpr, 0, 0)
@@ -434,6 +442,72 @@ window.PracticeBoard = (function () {
         ? '已选中一条线条，点击颜色即可更新（支持撤销）'
         : '选择移动工具点选线条后，可在此修改其颜色'
     }
+  }
+
+  function selectedElement() {
+    if (!state.selected) return null
+    var list = state.selected.kind === 'ball' ? state.balls : state.lines
+    return list.filter(function (el) { return el.id === state.selected.id })[0] || null
+  }
+  function elementAngle(el) {
+    var angle = state.selected.kind === 'ball' || el.type === 'pen'
+      ? (el.angle || 0) : Math.atan2(el.y2 - el.y1, el.x2 - el.x1) * 180 / Math.PI
+    return ((angle + 180) % 360 + 360) % 360 - 180
+  }
+  function renderSelection() {
+    var toolbar = document.getElementById('pb-selection')
+    var el = selectedElement()
+    toolbar.hidden = false
+    toolbar.querySelectorAll('button, input').forEach(function (control) { control.disabled = !el })
+    if (!el) {
+      document.getElementById('pb-selection-label').textContent = '未选中'
+      document.getElementById('pb-angle').value = 0
+      document.getElementById('pb-angle-value').textContent = '0°'
+      return
+    }
+    document.getElementById('pb-selection-label').textContent = state.selected.kind === 'ball'
+      ? (el.num ? el.num + ' 号球' : '母球') : (el.type === 'pen' ? '笔迹' : '线条')
+    var angle = Math.round(elementAngle(el))
+    document.getElementById('pb-angle').value = angle
+    document.getElementById('pb-angle-value').textContent = angle + '°'
+  }
+  function deleteSelected() {
+    if (!selectedElement()) return
+    snapshot()
+    var id = state.selected.id
+    if (state.selected.kind === 'ball') state.balls = state.balls.filter(function (el) { return el.id !== id })
+    else state.lines = state.lines.filter(function (el) { return el.id !== id })
+    state.selected = null
+    saveState()
+    render()
+  }
+  function rotateSelected(degrees) {
+    var el = selectedElement()
+    if (!el || !degrees) return
+    if (state.selected.kind === 'ball') {
+      snapshot()
+      el.angle = elementAngle(el) + degrees
+    } else {
+      var pts = el.type === 'pen' ? el.points : [{ x: el.x1, y: el.y1 }, { x: el.x2, y: el.y2 }]
+      if (!pts || !pts.length) return
+      // 点集质心在旋转后不变，连续正反旋转不会因包围盒变化而漂移。
+      var cx = pts.reduce(function (sum, p) { return sum + p.x }, 0) / pts.length
+      var cy = pts.reduce(function (sum, p) { return sum + p.y }, 0) / pts.length
+      var rad = degrees * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad)
+      var rotated = pts.map(function (p) { return { x: cx + (p.x - cx) * cos - (p.y - cy) * sin, y: cy + (p.x - cx) * sin + (p.y - cy) * cos } })
+      var xs = rotated.map(function (p) { return p.x }), ys = rotated.map(function (p) { return p.y })
+      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs)
+      var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys)
+      if (maxX - minX > LOGICAL_W || maxY - minY > LOGICAL_H) { toast('旋转后超出画布，请先缩短线条'); renderSelection(); return }
+      var dx = minX < 0 ? -minX : (maxX > LOGICAL_W ? LOGICAL_W - maxX : 0)
+      var dy = minY < 0 ? -minY : (maxY > LOGICAL_H ? LOGICAL_H - maxY : 0)
+      rotated.forEach(function (p) { p.x += dx; p.y += dy })
+      snapshot()
+      if (el.type === 'pen') { el.points = rotated; el.angle = elementAngle(el) + degrees }
+      else { el.x1 = rotated[0].x; el.y1 = rotated[0].y; el.x2 = rotated[1].x; el.y2 = rotated[1].y }
+    }
+    saveState()
+    render()
   }
 
   /* ── 命中检测 ── */
@@ -713,21 +787,23 @@ window.PracticeBoard = (function () {
     render()
   }
   function onKeyDown(e) {
+    var viewer = document.getElementById('pb-viewer')
+    if (!viewer.hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); closeViewer() }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1) }
+      if (e.key === 'Tab') {
+        var buttons = Array.prototype.filter.call(viewer.querySelectorAll('button'), function (b) { return !b.disabled })
+        var index = buttons.indexOf(document.activeElement)
+        e.preventDefault()
+        buttons[(index + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
+      }
+      return
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) {
       var tag = (document.activeElement || {}).tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement || {}).isContentEditable) return
       e.preventDefault()
-      snapshot()
-      if (state.selected.kind === 'ball') {
-        var id = state.selected.id
-        state.balls = state.balls.filter(function (x) { return x.id !== id })
-      } else {
-        var lid = state.selected.id
-        state.lines = state.lines.filter(function (x) { return x.id !== lid })
-      }
-      state.selected = null
-      saveState()
-      render()
+      deleteSelected()
     }
   }
 
@@ -875,16 +951,41 @@ window.PracticeBoard = (function () {
   }
 
   /* ── 截图记录 ── */
-  function loadShots() {
-    try { return JSON.parse(localStorage.getItem(SHOT_KEY) || '[]') } catch (e) { return [] }
+  function openShotDb() {
+    if (!shotDb) shotDb = new Promise(function (resolve, reject) {
+      var req = indexedDB.open('practice-board', 1)
+      req.onupgradeneeded = function () { req.result.createObjectStore('screenshots') }
+      req.onsuccess = function () { resolve(req.result) }
+      req.onerror = function () { reject(req.error) }
+    })
+    return shotDb
   }
-  function saveShots(shots) {
-    try {
-      localStorage.setItem(SHOT_KEY, JSON.stringify(shots))
-      return true
-    } catch (e) {
-      return false
-    }
+  async function loadShots() {
+    var db = await openShotDb()
+    var saved = await new Promise(function (resolve, reject) {
+      var req = db.transaction('screenshots').objectStore('screenshots').get('recent')
+      req.onsuccess = function () { resolve(req.result) }
+      req.onerror = function () { reject(req.error) }
+    })
+    if (Array.isArray(saved)) return saved.slice(0, MAX_SHOTS)
+    // 旧版本 localStorage 截图迁移；写入成功后才删除旧数据。
+    var legacy = []
+    try { legacy = JSON.parse(localStorage.getItem(SHOT_KEY) || '[]') } catch (e) {}
+    if (!Array.isArray(legacy)) legacy = []
+    legacy = legacy.filter(function (s) { return s && typeof s.dataUrl === 'string' }).slice(0, MAX_SHOTS)
+    await saveShots(legacy)
+    try { localStorage.removeItem(SHOT_KEY) } catch (e) {}
+    return legacy
+  }
+  async function saveShots(list) {
+    var db = await openShotDb()
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction('screenshots', 'readwrite')
+      tx.objectStore('screenshots').put(list, 'recent')
+      tx.oncomplete = resolve
+      tx.onerror = function () { reject(tx.error) }
+      tx.onabort = function () { reject(tx.error) }
+    })
   }
   function fmtTime(ts) {
     var d = new Date(ts)
@@ -892,9 +993,8 @@ window.PracticeBoard = (function () {
     return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
   }
   function renderShots() {
-    var shots = loadShots()
     var wrap = document.getElementById('pb-shots')
-    document.getElementById('pb-shot-count').textContent = shots.length ? shots.length + ' 张' : ''
+    document.getElementById('pb-shot-count').textContent = shots.length + ' / ' + MAX_SHOTS + ' 张'
     if (!shots.length) {
       wrap.innerHTML = '<div class="pb-empty">暂无截图<br>摆好球形后点击「保存截图」</div>'
       return
@@ -908,11 +1008,23 @@ window.PracticeBoard = (function () {
       img.className = 'pb-shot-thumb'
       img.src = s.dataUrl
       img.alt = '截图 ' + fmtTime(s.ts)
-      img.addEventListener('click', function () { openViewer(s.dataUrl) })
+      img.tabIndex = 0
+      img.setAttribute('role', 'button')
+      img.setAttribute('aria-label', '预览截图 ' + fmtTime(s.ts))
+      img.addEventListener('click', function () { openViewer(s.id, img) })
+      img.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(s.id, img) }
+      })
 
       var meta = document.createElement('div')
       meta.className = 'pb-shot-meta'
       meta.textContent = fmtTime(s.ts)
+      if (s.techniques && s.techniques.length) {
+        var tags = document.createElement('div')
+        tags.className = 'pb-shot-tags'
+        tags.textContent = s.techniques.join(' · ')
+        meta.appendChild(tags)
+      }
 
       var ops = document.createElement('div')
       ops.className = 'pb-shot-ops'
@@ -935,30 +1047,64 @@ window.PracticeBoard = (function () {
       del.title = '删除'
       del.className = 'danger'
       del.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m1 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>'
-      del.addEventListener('click', function () {
+      del.addEventListener('click', async function () {
+        if (shotBusy) return
         if (!confirm('删除这张截图？')) return
-        var list = loadShots().filter(function (x) { return x.id !== s.id })
-        saveShots(list)
-        renderShots()
+        shotBusy = true
+        document.getElementById('pb-save').disabled = true
+        try {
+          var list = shots.filter(function (x) { return x.id !== s.id })
+          await saveShots(list)
+          shots = list
+          renderShots()
+        } catch (e) { toast('截图删除失败，请重试', 'error') }
+        finally { shotBusy = false; document.getElementById('pb-save').disabled = false }
       })
 
       ops.appendChild(dl)
       ops.appendChild(del)
+      var challenge = document.createElement('a')
+      challenge.className = 'pb-shot-challenge'
+      challenge.href = './challenges.html?shot=' + encodeURIComponent(s.id)
+      challenge.textContent = '创建挑战'
+      challenge.title = '使用这张截图创建悬赏挑战（管理员或裁判扫码授权）'
+      meta.appendChild(challenge)
       item.appendChild(img)
       item.appendChild(meta)
       item.appendChild(ops)
       wrap.appendChild(item)
     })
   }
-  function exportImage() {
+  function exportImage(techniques) {
     var off = document.createElement('canvas')
     var scale = 2
     off.width = LOGICAL_W * scale
-    off.height = LOGICAL_H * scale
     var c = off.getContext('2d')
+    c.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif'
+    var labels = [], text = ''
+    if (techniques.length) {
+      text = '关联杆法：'
+      techniques.forEach(function (t, i) {
+        var part = (i ? ' · ' : '') + t
+        if (c.measureText(text + part).width > LOGICAL_W - 48) { labels.push(text); text = t }
+        else text += part
+      })
+      labels.push(text)
+    }
+    var height = LOGICAL_H + (labels.length ? labels.length * 36 + 28 : 0)
+    off.height = height * scale
     c.scale(scale, scale)
     paint(c, true)
-    return off.toDataURL('image/jpeg', 0.85)
+    if (labels.length) {
+      c.fillStyle = '#0d3a1e'
+      c.fillRect(0, LOGICAL_H, LOGICAL_W, height - LOGICAL_H)
+      c.fillStyle = '#ffffff'
+      c.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif'
+      c.textAlign = 'left'
+      c.textBaseline = 'middle'
+      labels.forEach(function (label, i) { c.fillText(label, 24, LOGICAL_H + 32 + i * 36) })
+    }
+    return { dataUrl: off.toDataURL('image/jpeg', 0.85), width: off.width, height: off.height }
   }
 
   /* ── 云端同步（practice_admin 授权后自动上传） ── */
@@ -992,6 +1138,13 @@ window.PracticeBoard = (function () {
   function renderSkillCount() {
     var el = document.getElementById('pb-skill-count')
     if (el) el.textContent = readSelectedSkills().length ? ('已选 ' + readSelectedSkills().length + ' 项') : '未选择'
+  }
+  function selectedSkillLabels() {
+    var select = document.getElementById('pb-skill-select')
+    return readSelectedSkills().map(function (id) {
+      var option = select && Array.prototype.find.call(select.options, function (o) { return o.value === id })
+      return option ? option.textContent.replace(id + ' ', '') : id
+    })
   }
   function loadSkillCatalog() {
     if (!window.AppCloud || !window.AppCloud.call) return Promise.resolve()
@@ -1029,17 +1182,17 @@ window.PracticeBoard = (function () {
     }).catch(function () { /* 目录加载失败不阻塞画板 */ })
   }
 
-  function syncShotToCloud(dataUrl) {
+  function syncShotToCloud(image) {
     var auth = cloudAuth()
     if (!auth) return
-    var base64 = dataUrl.split(',')[1]
+    var base64 = image.dataUrl.split(',')[1]
     if (!base64) return
     window.AppAuth.callAuthed('practice_admin', 'practiceShots', {
       action: 'upload',
       image_base64: base64,
-      width: LOGICAL_W * 2,
-      height: LOGICAL_H * 2,
-      skill_ids: readSelectedSkills()
+      width: image.width,
+      height: image.height,
+      skill_ids: image.skill_ids || []
     }).then(function () {
       toast(readSelectedSkills().length ? '已同步并关联杆法' : '已同步到云端截图库', 'success')
     }).catch(function (e) {
@@ -1048,28 +1201,77 @@ window.PracticeBoard = (function () {
     })
   }
 
-  function saveShot() {
-    var dataUrl = exportImage()
-    var shots = loadShots()
-    shots.unshift({ id: Date.now(), ts: Date.now(), dataUrl: dataUrl })
-    if (shots.length > MAX_SHOTS) shots = shots.slice(0, MAX_SHOTS)
-    while (!saveShots(shots) && shots.length > 1) {
-      shots.pop() // 存储超限：逐步淘汰最旧截图重试
-    }
-    if (!saveShots(shots)) {
-      toast('截图保存失败：本地存储空间不足', 'error')
-      return
-    }
-    renderShots()
-    toast('截图已保存', 'success')
-    syncShotToCloud(dataUrl)
+  async function saveShot() {
+    if (!shotsReady || shotBusy) return
+    shotBusy = true
+    document.getElementById('pb-save').disabled = true
+    try {
+      var skillIds = readSelectedSkills().slice()
+      var techniques = selectedSkillLabels()
+      var image = exportImage(techniques)
+      image.skill_ids = skillIds
+      var now = Date.now()
+      var next = [{ id: now + '-' + Math.random().toString(36).slice(2, 8), ts: now, dataUrl: image.dataUrl, techniques: techniques, skill_ids: skillIds }].concat(shots).slice(0, MAX_SHOTS)
+      // 整组写入成功才替换内存；空间不足时保留原截图，不再逐张淘汰重试。
+      await saveShots(next)
+      shots = next
+      renderShots()
+      toast('截图已保存（' + shots.length + '/5）', 'success')
+      syncShotToCloud(image)
+    } catch (e) { toast('截图保存失败，请检查本地存储空间后重试，原截图已保留', 'error') }
+    finally { shotBusy = false; document.getElementById('pb-save').disabled = false }
   }
-  function openViewer(dataUrl) {
+  function renderViewer() {
+    var s = viewerShots[viewerIndex]
+    if (!s) return
+    var img = document.getElementById('pb-viewer-img')
+    img.src = s.dataUrl
+    img.alt = '截图 ' + fmtTime(s.ts)
+    document.getElementById('pb-viewer-caption').textContent = (viewerIndex + 1) + ' / ' + viewerShots.length + ' · ' + fmtTime(s.ts) + ((s.techniques || []).length ? ' · ' + s.techniques.join(' / ') : '')
+    document.getElementById('pb-viewer-prev').disabled = viewerIndex === 0
+    document.getElementById('pb-viewer-next').disabled = viewerIndex === viewerShots.length - 1
+  }
+  function stepViewer(delta) {
+    viewerIndex = Math.max(0, Math.min(viewerShots.length - 1, viewerIndex + delta))
+    renderViewer()
+  }
+  function openViewer(id, trigger) {
     var viewer = document.getElementById('pb-viewer')
-    document.getElementById('pb-viewer-img').src = dataUrl
+    viewerShots = shots.slice()
+    viewerIndex = viewerShots.findIndex(function (s) { return s.id === id })
+    if (viewerIndex < 0) return
+    viewerReturnFocus = trigger
+    viewerOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    renderViewer()
     viewer.hidden = false
+    document.getElementById('pb-viewer-close').focus()
   }
-
+  function closeViewer() {
+    document.getElementById('pb-viewer').hidden = true
+    document.body.style.overflow = viewerOverflow
+    if (viewerReturnFocus) viewerReturnFocus.focus()
+    viewerShots = []
+  }
+  function buildViewer() {
+    var viewer = document.getElementById('pb-viewer'), start = null
+    document.getElementById('pb-viewer-close').addEventListener('click', closeViewer)
+    document.getElementById('pb-viewer-prev').addEventListener('click', function () { stepViewer(-1) })
+    document.getElementById('pb-viewer-next').addEventListener('click', function () { stepViewer(1) })
+    viewer.addEventListener('click', function (e) { if (e.target === viewer) closeViewer() })
+    viewer.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      viewer.setPointerCapture(e.pointerId)
+    })
+    viewer.addEventListener('pointerup', function (e) {
+      if (!start || start.id !== e.pointerId) return
+      var dx = e.clientX - start.x, dy = e.clientY - start.y
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) stepViewer(dx < 0 ? 1 : -1)
+      start = null
+    })
+    viewer.addEventListener('pointercancel', function () { start = null })
+  }
   /* ── 初始化 ── */
   function init() {
     canvas = document.getElementById('pb-canvas')
@@ -1086,6 +1288,15 @@ window.PracticeBoard = (function () {
     loadState()
     buildPalette()
     buildTools()
+    buildViewer()
+    document.getElementById('pb-delete').addEventListener('click', deleteSelected)
+    document.getElementById('pb-rotate-left').addEventListener('click', function () { rotateSelected(-15) })
+    document.getElementById('pb-rotate-right').addEventListener('click', function () { rotateSelected(15) })
+    document.getElementById('pb-angle').addEventListener('change', function () {
+      var el = selectedElement()
+      if (el) rotateSelected(Number(this.value) - elementAngle(el))
+    })
+    document.getElementById('pb-angle').addEventListener('input', function () { document.getElementById('pb-angle-value').textContent = this.value + '°' })
 
     canvas.addEventListener('pointerdown', onCanvasDown)
     canvas.addEventListener('pointermove', onCanvasMove)
@@ -1107,10 +1318,6 @@ window.PracticeBoard = (function () {
     })
     document.getElementById('pb-save').addEventListener('click', saveShot)
 
-    document.getElementById('pb-viewer').addEventListener('click', function () {
-      this.hidden = true
-    })
-
     /* 云同步按钮：未授权点击发起扫码授权，已授权点击可重新授权 */
     var cloudBtn = document.getElementById('pb-cloud')
     if (cloudBtn && window.AppAuth) {
@@ -1123,7 +1330,16 @@ window.PracticeBoard = (function () {
     renderCloudBtn()
 
     loadSkillCatalog()
-    renderShots()
+    document.getElementById('pb-save').disabled = true
+    loadShots().then(function (saved) {
+      shots = saved
+      shotsReady = true
+      document.getElementById('pb-save').disabled = false
+      renderShots()
+    }).catch(function () {
+      document.getElementById('pb-shots').textContent = '截图记录读取失败，请刷新页面重试'
+      toast('截图存储不可用，请检查浏览器存储设置后刷新', 'error')
+    })
     render()
 
     if (window.AppUI && window.AppUI.fixNav) window.AppUI.fixNav('practice')

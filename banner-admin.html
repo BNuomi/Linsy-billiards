@@ -308,6 +308,13 @@
         <span class="ba-settings-meta" id="ba-settings-meta"></span>
       </section>
 
+      <section class="ba-settings" aria-label="悬赏挑战轮播设置">
+        <span class="ba-settings-label">悬赏挑战</span>
+        <span>默认展示最新发布的 2 个任务，不占用图片名额；每项展示</span>
+        <label><input id="ba-challenge-duration" type="number" min="3" max="120" step="1" value="15" style="width:70px" aria-label="挑战展示时长（秒）"> 秒</label>
+        <button class="btn" id="ba-save-challenges" type="button">保存挑战时长</button>
+        <a href="./challenges.html">查看 / 编辑挑战</a>
+      </section>
       <section id="ba-error">
         <div id="ba-error-text">加载失败</div>
         <button class="btn" id="ba-retry" type="button" style="margin-top:14px;">重试</button>
@@ -365,10 +372,10 @@
   <script src="./js/cloud.js?v=20260926a"></script>
   <script src="./js/fallback-data.js?v=20261008b"></script>
   <script src="./js/common.js?v=20261111a"></script>
-  <script src="./js/auth.js?v=20261101b"></script>
+  <script src="./js/auth.js?v=20261204b"></script>
   <script src="./js/vendor/jszip.min.js?v=20261106a"></script>
   <script src="./js/vendor/html-to-image.min.js?v=20261106a"></script>
-  <script src="./js/banner-admin.js?v=20261110b"></script>
+  <script src="./js/banner-admin.js?v=20261204a"></script>
   <script>
   /* 主题切换：更新 <html> class + localStorage 记忆，并广播 themechange 事件 */
   (function () {

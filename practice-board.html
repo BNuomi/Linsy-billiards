@@ -706,6 +706,14 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <style id="practice-board-css">
       /* ── 练球画板布局：画布 + 侧栏 ── */
       .pb-layout { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 24px; align-items: start; margin-top: 28px; }
+      #pb-challenges { margin-top:24px; padding:18px; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
+      .pb-challenge-heading { display:flex; justify-content:space-between; gap:16px; }
+      .pb-challenge-heading a { color:var(--primary); }
+      .pb-challenge-list { display:flex; flex-wrap:wrap; gap:16px; margin-top:12px; }
+      .pb-challenge-entry { flex:1 1 280px; min-width:0; display:flex; align-items:center; gap:14px; color:var(--foreground); text-decoration:none; }
+      .pb-challenge-entry img { width:64px; height:100px; object-fit:contain; background:#0d3a1e; border-radius:8px; }
+      .pb-challenge-entry div { min-width:0; overflow-wrap:anywhere; }
+      .pb-challenge-entry span { display:block; font-size:12px; color:var(--muted-foreground); margin-top:4px; }
       .pb-canvas-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; }
       .pb-canvas-wrap { display: flex; justify-content: center; }
       #pb-canvas { width: min(100%, 440px); height: auto; display: block; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 10px 32px rgba(0,0,0,0.18); cursor: crosshair; }
@@ -757,12 +765,24 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
       /* 操作按钮 */
       .pb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
       .pb-actions .btn { flex: 1; height: 38px; font-size: 13px; padding: 0 10px; white-space: nowrap; }
+      .pb-selection { position: sticky; top: 72px; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-sm); }
+      .pb-selection[hidden] { display: none; }
+      .pb-selection .btn { height: 34px; padding: 0 12px; font-size: 12px; }
+      #pb-selection-label { width: 48px; flex: none; font-size: 12px; }
+      .pb-selection label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+      .pb-selection input { width: 110px; accent-color: var(--primary); }
+      #pb-delete { color: var(--destructive); }
+      .pb-techniques { display: flex; flex-wrap: wrap; gap: 8px; }
+      .pb-technique { display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; padding: 5px 8px; border-radius: 8px; background: var(--secondary); }
+      .pb-technique input { accent-color: var(--primary); }
+      .pb-shot-tags { color: var(--foreground); margin-top: 4px; overflow-wrap: anywhere; }
 
       /* 截图记录 */
       .pb-shots { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
       .pb-shot { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: var(--background); }
       .pb-shot-thumb { width: 42px; height: 75px; object-fit: cover; border-radius: 6px; cursor: zoom-in; flex: none; border: 1px solid var(--border); background: #0d3a1e; }
       .pb-shot-meta { flex: 1; min-width: 0; font-size: 12px; color: var(--muted-foreground); line-height: 1.5; }
+      .pb-shot-challenge { display:inline-block; margin-top:6px; color:var(--primary); text-decoration:none; font-weight:600; }
       .pb-shot-ops { display: flex; gap: 4px; flex: none; }
       .pb-shot-ops button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all .15s ease; }
       .pb-shot-ops button:hover { color: var(--primary); border-color: var(--primary); }
@@ -770,9 +790,15 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
       .pb-empty { text-align: center; color: var(--muted-foreground); font-size: 12px; padding: 18px 0; line-height: 1.7; }
 
       /* 大图预览 */
-      .pb-viewer { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+      .pb-viewer { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; padding: 60px 48px; touch-action: pan-y; }
       .pb-viewer[hidden] { display: none; }
-      .pb-viewer img { max-width: min(92vw, 480px); max-height: 88vh; border-radius: 12px; box-shadow: var(--shadow-2xl); }
+      .pb-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; box-shadow: var(--shadow-2xl); user-select: none; }
+      .pb-viewer button { position: absolute; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; font-size: 24px; }
+      .pb-viewer button:disabled { opacity: .3; cursor: default; }
+      #pb-viewer-close { top: 16px; right: 16px; }
+      #pb-viewer-prev { left: 6px; }
+      #pb-viewer-next { right: 6px; }
+      #pb-viewer-caption { position: absolute; bottom: 16px; left: 48px; right: 48px; text-align: center; color: #fff; font-size: 13px; }
 
       /* 拖放幽灵球 */
       .pb-ghost { position: fixed; z-index: 1000; width: 46px; height: 46px; border-radius: 50%; pointer-events: none; opacity: .92; transform: translate(-50%,-50%); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -787,6 +813,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <style id="critical-layout">
       /* ── Rankings page layout (survives without Tailwind compilation) ── */
       .rk-nav {
+        box-sizing: border-box;
+        min-width: 0;
         position: sticky;
         top: 0;
         z-index: 50;
@@ -815,7 +843,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         flex: none;
         display: block;
       }
-      .rk-nav .rail { margin-left: auto; }
+      .rk-nav .rail { margin-left: auto; min-width: 0; max-width: 100%; }
       .rk-nav .link.is-active {
         background: var(--primary);
         color: var(--primary-foreground);
@@ -1252,6 +1280,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
       }
       @media (max-width: 600px) {
         .rk-stats { grid-template-columns: 1fr; }
+        .pb-selection { top: 128px; }
         .rk-nav { height: auto; flex-wrap: wrap; padding: 8px 16px; }
         .rk-nav .rail { margin-left: 0; flex-wrap: wrap; }
       }
@@ -1282,13 +1311,21 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           <p class="body-copy" style="margin-top: 12px; max-width: 600px; font-size: 15px;">在竖向球桌画布上拖动摆放球子、绘制击球线路，保存截图记录练球球形，随时回顾复盘。</p>
         </section>
 
+        <section id="pb-challenges" aria-label="悬赏挑战入口">正在加载悬赏挑战…</section>
         <div class="pb-layout">
           <!-- 画布区 -->
           <div class="pb-canvas-card">
+            <div class="pb-selection" id="pb-selection" hidden>
+              <span id="pb-selection-label"></span>
+              <button class="btn btn-secondary" id="pb-rotate-left" type="button" aria-label="逆时针旋转15度">↶ 15°</button>
+              <button class="btn btn-secondary" id="pb-rotate-right" type="button" aria-label="顺时针旋转15度">↷ 15°</button>
+              <label>旋转 <input id="pb-angle" type="range" min="-180" max="180" step="1" value="0" aria-label="元素旋转角度"><output id="pb-angle-value">0°</output></label>
+              <button class="btn btn-secondary" id="pb-delete" type="button">删除元素</button>
+            </div>
             <div class="pb-canvas-wrap">
               <canvas id="pb-canvas" width="720" height="1544" aria-label="练球球形画布"></canvas>
             </div>
-            <div class="pb-canvas-hint">移动模式下拖动摆放球子 · 双击球子 / 线条可删除<br>线条 / 画笔模式下在画布上按下拖动绘制 · 力量 / 杆速条左侧标签区可拖动换位<br>点按或滑动母球设置击打点，拖动轨道调节力量与杆速</div>
+            <div class="pb-canvas-hint">移动模式下选中球子 / 线条 / 笔迹，可删除或旋转 · 拖动元素可换位<br>线条 / 画笔模式下在画布上按下拖动绘制 · 力量 / 杆速条左侧标签区可拖动换位<br>点按或滑动母球设置击打点，拖动轨道调节力量与杆速</div>
           </div>
 
           <!-- 侧栏 -->
@@ -1335,7 +1372,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
             <section class="pb-section">
               <div class="pb-section-title">关联杆法<span class="count" id="pb-skill-count">未选择</span></div>
               <select class="pb-skill-select" id="pb-skill-select" multiple size="5" title="按住 Ctrl/⌘ 可多选，最多关联 5 项"></select>
-              <div class="pb-skill-tip">保存截图时将把所选杆法一起同步，小程序杆法手册可查看该示范球形</div>
+              <div class="pb-skill-tip">保存截图会标记所选杆法；开启云同步后，小程序杆法手册也可查看该示范球形</div>
             </section>
 
             <section class="pb-section">
@@ -1349,6 +1386,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
             <section class="pb-section">
               <div class="pb-section-title">截图记录<span style="flex:1"></span><span class="count" id="pb-shot-count"></span><button class="pb-cloud-btn" id="pb-cloud" type="button"></button></div>
+              <div class="pb-palette-tip" style="margin:0 0 10px">最多保留 5 张，保存新图时自动替换最旧一张；点击图片可左右切换预览</div>
               <div class="pb-shots" id="pb-shots">
                 <div class="pb-empty">暂无截图<br>摆好球形后点击「保存截图」</div>
               </div>
@@ -1372,14 +1410,20 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     </main>
 
     <!-- 截图大图预览 -->
-    <div class="pb-viewer" id="pb-viewer" hidden>
-      <img id="pb-viewer-img" alt="截图预览">
+    <div class="pb-viewer" id="pb-viewer" role="dialog" aria-modal="true" aria-label="练球截图预览组" tabindex="-1" hidden>
+      <button id="pb-viewer-close" type="button" aria-label="关闭预览">×</button>
+      <button id="pb-viewer-prev" type="button" aria-label="上一张">‹</button>
+      <img id="pb-viewer-img" alt="截图预览" draggable="false">
+      <button id="pb-viewer-next" type="button" aria-label="下一张">›</button>
+      <div id="pb-viewer-caption" aria-live="polite"></div>
     </div>
 
     <script src="./js/cloud.js?v=20260919c"></script>
     <script src="./js/common.js?v=20261111a"></script>
-    <script src="./js/auth.js?v=20261102a"></script>
-    <script src="./js/practice-board.js?v=20261111b"></script>
+    <script src="./js/auth.js?v=20261204b"></script>
+    <script src="./js/challenge-cards.js?v=20261204a"></script>
+    <script src="./js/challenge-entry.js?v=20261204a"></script>
+    <script src="./js/practice-board.js?v=20261204b"></script>
     <script>lucide.createIcons();</script>
     <script>
     /* 主题切换：更新 <html> class + localStorage 记忆，并广播 themechange 事件 */

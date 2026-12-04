@@ -279,6 +279,13 @@
     items.forEach(function (it, i) {
       var slide = document.createElement('div')
       slide.className = 'bn-slide'
+      if (it.kind === 'challenge') {
+        slide.className += ' bc-banner'
+        slide.innerHTML = window.ChallengeCards.card(it.task)
+        stage.insertBefore(slide, emptyBox)
+        dotsBox.appendChild(document.createElement('i'))
+        return
+      }
       var img = document.createElement('img')
       img.setAttribute('draggable', 'false') // 鼠标拖拽切图不拖出系统图片（配合 CSS -webkit-user-drag）
       // 缓存优先取 src：data URI 零网络零闪烁；未缓存走 image_data 拉取并持久化
@@ -550,6 +557,10 @@
       }
       var list = (data.banners || []).filter(function (b) { return !!b.url })
       imgCachePrune(list.map(function (b) { return b.file_id || b.id })) // 下架/清空图的本地缓存一并清理
+      var challenges = (data.challenges || []).slice(0, 2).map(function (t) {
+        return { id: 'challenge:' + t.id, kind: 'challenge', task: t, duration: Number(ps.challenge_duration) || 15000 }
+      })
+      list = challenges.concat(list)
       if (!list.length) {
         items = []
         sig = ''
@@ -561,14 +572,20 @@
         // 图序未变：就地合并。file_id 未变且展示正常 → 缓存命中返回稳定 data URI，src 相同零操作
         // （60s 签名续期不再重下载，页面刷新也不重下）；换图（file_id 变）或坏图恢复 →
         // 按缓存优先重载 src 并清除 bad 标记
-        var domImgs = stage.querySelectorAll('.bn-slide img')
+        var domSlides = stage.querySelectorAll('.bn-slide')
         items.forEach(function (it, i) {
           if (!list[i]) return
+          if (it.kind === 'challenge') {
+            it.task = list[i].task
+            it.duration = list[i].duration
+            if (domSlides[i]) domSlides[i].innerHTML = window.ChallengeCards.card(it.task)
+            return
+          }
           var sameImg = (it.file_id || it.id) === (list[i].file_id || list[i].id)
           it.file_id = list[i].file_id || it.id
           it.url = list[i].url
           it.duration = list[i].duration
-          var im = domImgs[i]
+          var im = domSlides[i] && domSlides[i].querySelector('img')
           if (!im) return
           if (sameImg && !it.bad) {
             fetchImage(list[i], function (u) {
@@ -660,6 +677,7 @@
 
   // 触摸/点击手动切换下一张（展示设备点按即可换图；角落按钮与刚完成的滑动不触发）
   stage.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.bc-facts a')) return
     if (e.target.closest && (e.target.closest('#bn-admin') || e.target.closest('#bn-mode') || e.target.closest('#bn-full') || e.target.closest('#bn-refresh'))) return
     if (Date.now() - clickBlock < 400) return // 滑动手势已切图，吞掉紧随的合成 click
     if (items.length >= 1) next()
