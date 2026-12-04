@@ -1462,6 +1462,7 @@
 
   /* ---------- 事件绑定 ---------- */
   function bindEvents() {
+    window.AppAuth.protect(AUTH_PURPOSE, '#setup, #scoring, #settle, .picker-mask', '#cfg-cancel, #back-to-record, #back-step1')
     el('gate-btn').addEventListener('click', function () {
       window.AppAuth.ensure(AUTH_PURPOSE).then(afterAuth).catch(function () {})
     })

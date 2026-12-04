@@ -65,14 +65,58 @@ window.AppAuth = (function () {
     }
   }
 
-  // 确保已授权：有缓存直接返回；否则弹扫码弹层，授权成功后 resolve
+  var pending = Object.create(null)
+  // 确保已授权：同一用途共用一次扫码，授权成功后再继续入口操作。
   function ensure(purpose) {
     var cached = read(purpose)
     if (cached) return Promise.resolve(cached)
-    return new Promise(function (resolve, reject) {
+    if (pending[purpose]) return pending[purpose]
+    pending[purpose] = new Promise(function (resolve, reject) {
       openModal(purpose, function (auth) { resolve(auth) }, function () {
         reject(new Error('已取消授权'))
       })
+    }).then(function (auth) {
+      delete pending[purpose]
+      return auth
+    }, function (err) {
+      delete pending[purpose]
+      throw err
+    })
+    return pending[purpose]
+  }
+
+  // 在事件捕获阶段保护操作入口及行内编辑；未授权时不触发选文件、确认框或本地修改。
+  // 动态生成的列表项也适用。有效授权直接放行，过期时先扫码，再恢复本次点击或焦点。
+  function protect(purpose, scope, exclude) {
+    var authorizing = false
+    function intercept(event) {
+      var target = event.target
+      if (!target || !target.closest) return
+      var control = target.closest('button,input,select,textarea,[role="button"],.chip,.mode-card,.picker-item,.ball,.sb-col')
+      if (!control && target.closest('label')) control = target.closest('label').querySelector('input,select,textarea')
+      if (!control || !control.closest(scope) || control.disabled || (exclude && control.matches(exclude))) return
+      if (read(purpose)) return
+      var field = control.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea')
+      if (event.type === 'focusin' && !field) return
+      if (event.type === 'keydown' && (event.key === 'Tab' || event.key === 'Escape')) return
+      if (event.type === 'keydown' && !field && event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (event.type === 'focusin') control.blur()
+      if (authorizing) return
+      authorizing = true
+      ensure(purpose).then(function () {
+        authorizing = false
+        if (!document.body.contains(control) || control.disabled) return
+        if (field) control.focus()
+        else control.click()
+      }, function (err) {
+        authorizing = false
+        if (err && !/取消/.test(err.message || '')) window.AppUI.toast(err.message || '授权失败', 'error')
+      })
+    }
+    ;['pointerdown', 'click', 'focusin', 'keydown', 'beforeinput'].forEach(function (type) {
+      document.addEventListener(type, intercept, true)
     })
   }
 
@@ -99,8 +143,11 @@ window.AppAuth = (function () {
 
     var pollTimer = null
     var cancelled = false
+    var closed = false
     function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null } }
     function close(byUser) {
+      if (closed) return
+      closed = true
       stopPoll()
       mask.remove()
       if (byUser && !cancelled) {
@@ -112,6 +159,7 @@ window.AppAuth = (function () {
     mask.addEventListener('click', function (e) { if (e.target === mask) close(true) })
 
     function renderError(msg) {
+      if (closed) return
       var wrap = card.querySelector('.aa-qr')
       wrap.innerHTML =
         '<div style="font-size:13px;color:var(--state-error,#ff3b30);text-align:center;">' + esc(msg) + '</div>' +
@@ -127,6 +175,7 @@ window.AppAuth = (function () {
       stopPoll()
       try {
         var s = await window.AppCloud.call('webAuthSession', { action: 'create', purpose: purpose })
+        if (closed) return
         var qr = await window.AppCloud.call('getWebAuthQrcode', { session_id: s.session_id, env_version: 'release' })
         var wrap = card.querySelector('.aa-qr')
         if (!wrap || !document.body.contains(mask)) return
@@ -145,6 +194,7 @@ window.AppAuth = (function () {
         if (Date.now() > expireAt) { stopPoll(); renderError('二维码已过期'); return }
         try {
           var st = await window.AppCloud.call('webAuthSession', { action: 'status', session_id: sessionId })
+          if (closed) return
           if (st.status === 'approved') {
             stopPoll()
             var auth = { token: st.token, name: st.name, roles: st.roles || [], openid: st.openid || '', expire: st.token_expire_at }
@@ -164,5 +214,5 @@ window.AppAuth = (function () {
     createSession()
   }
 
-  return { read: read, write: write, clear: clear, ensure: ensure, callAuthed: callAuthed, openModal: openModal }
+  return { read: read, write: write, clear: clear, ensure: ensure, protect: protect, callAuthed: callAuthed, openModal: openModal }
 })()

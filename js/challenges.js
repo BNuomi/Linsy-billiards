@@ -351,10 +351,10 @@
   el('bc-roster').addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-member]')
     if (!btn || confirming) return
-    if (!window.confirm('确认该会员已完成挑战目标？确认后计入通关记录。' + ((rosterTask.skill_ids || []).length ? '首次通关时，关联杆法熟练度各 +1（上限 10），重复确认不重复奖励。' : ''))) return
     confirming = true; btn.disabled = true
     try {
       await authorize('challenge_admin', el('bc-participants'))
+      if (!window.confirm('确认该会员已完成挑战目标？确认后计入通关记录。' + ((rosterTask.skill_ids || []).length ? '首次通关时，关联杆法熟练度各 +1（上限 10），重复确认不重复奖励。' : ''))) return
       await call('confirm_pass', { id: rosterTask.id, member_id: btn.dataset.member }, 'challenge_admin')
       await loadRoster(false); await load(false)
       window.AppUI.toast('通关已确认' + ((rosterTask.skill_ids || []).length ? '，杆法熟练度已更新' : ''), 'success')

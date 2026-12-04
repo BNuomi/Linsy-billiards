@@ -819,6 +819,7 @@
 
   /* ---------- 事件绑定 ---------- */
   function bindEvents() {
+    window.AppAuth.protect(AUTH_PURPOSE, '#setup, #scoring, .picker-mask')
     el('gate-btn').addEventListener('click', function () {
       window.AppAuth.ensure(AUTH_PURPOSE).then(afterAuth).catch(function () { /* 用户取消 */ })
     })

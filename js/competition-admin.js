@@ -203,7 +203,6 @@ window.CompAdmin = (function () {
     var cached = readAuth()
     if (cached) { openAction(action); return }
     if (authing) return
-    authing = true
     pendingAction = action
 
     openModal('微信扫码验证权限', function (body) {
@@ -214,6 +213,7 @@ window.CompAdmin = (function () {
         '<div class="wa-qr-tip">使用微信扫码，在小程序中确认授权<br>仅管理员、裁判角色可授权，有效期 2 小时</div>'
       createSession(body)
     })
+    authing = true
   }
 
   async function createSession(body) {
@@ -226,12 +226,13 @@ window.CompAdmin = (function () {
         competition_id: comp._id || '',
         competition_name: comp.name || ''
       })
+      if (!document.body.contains(body)) return
       var qr = await window.AppCloud.call('getWebAuthQrcode', {
         session_id: s.session_id,
         env_version: QR_ENV_VERSION
       })
       var wrap = body.querySelector('.wa-qr-wrap')
-      if (!wrap) return // 弹窗已关闭
+      if (!wrap || !document.body.contains(body)) return // 弹窗已关闭
       wrap.innerHTML = '<img class="wa-qr-img" alt="授权小程序码" src="data:image/png;base64,' + qr.image_base64 + '">'
       pollStatus(body, s.session_id, s.expire_at)
     } catch (e) {
@@ -254,7 +255,7 @@ window.CompAdmin = (function () {
   function pollStatus(body, sessionId, expireAt) {
     stopPoll()
     pollTimer = setInterval(async function () {
-      if (!document.getElementById('wa-mask')) { stopPoll(); return }
+      if (!document.body.contains(body)) { stopPoll(); return }
       if (Date.now() > expireAt) {
         stopPoll()
         renderQrError(body, '二维码已过期')
@@ -262,6 +263,7 @@ window.CompAdmin = (function () {
       }
       try {
         var st = await window.AppCloud.call('webAuthSession', { action: 'status', session_id: sessionId })
+        if (!document.body.contains(body)) return
         if (st.status === 'approved') {
           stopPoll()
           writeAuth({ token: st.token, name: st.name, expire: st.token_expire_at })

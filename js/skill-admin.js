@@ -163,6 +163,7 @@
   }
 
   function bind() {
+    window.AppAuth.protect('skill_admin', '#btn-add, #tbody, #modal-mask', '#modal-cancel')
     $('btn-add').addEventListener('click', function () { openModal(null) })
     $('btn-refresh').addEventListener('click', load)
     $('modal-cancel').addEventListener('click', closeModal)

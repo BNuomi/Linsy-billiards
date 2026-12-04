@@ -274,6 +274,7 @@ window.AppUI = (function () {
 
   // 扫码授权弹层：创建 data_admin 会话 → 小程序码 → 轮询；仅角色含 admin 视为通过
   function openDataAuthModal(onApproved) {
+    if (document.querySelector('.da-close')) return
     var mask = document.createElement('div')
     mask.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.36);' +
       'display:flex;align-items:center;justify-content:center;padding:20px;'
@@ -293,12 +294,14 @@ window.AppUI = (function () {
     document.body.appendChild(mask)
 
     var pollTimer = null
+    var closed = false
     function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null } }
-    function close() { stopPoll(); mask.remove() }
+    function close() { closed = true; stopPoll(); mask.remove() }
     card.querySelector('.da-close').addEventListener('click', close)
     mask.addEventListener('click', function (e) { if (e.target === mask) close() })
 
     function renderError(msg) {
+      if (closed) return
       var wrap = card.querySelector('.da-qr')
       wrap.innerHTML =
         '<div style="font-size:13px;color:var(--state-error,#ff3b30);text-align:center;">' + escapeHtml(msg) + '</div>' +
@@ -314,6 +317,7 @@ window.AppUI = (function () {
       stopPoll()
       try {
         var s = await window.AppCloud.call('webAuthSession', { action: 'create', purpose: 'data_admin' })
+        if (closed) return
         var qr = await window.AppCloud.call('getWebAuthQrcode', { session_id: s.session_id, env_version: 'release' })
         var wrap = card.querySelector('.da-qr')
         if (!wrap || !document.body.contains(mask)) return
@@ -332,6 +336,7 @@ window.AppUI = (function () {
         if (Date.now() > expireAt) { stopPoll(); renderError('二维码已过期'); return }
         try {
           var st = await window.AppCloud.call('webAuthSession', { action: 'status', session_id: sessionId })
+          if (closed) return
           if (st.status === 'approved') {
             stopPoll()
             var roles = Array.isArray(st.roles) ? st.roles : []
@@ -429,6 +434,11 @@ window.AppUI = (function () {
     })
 
     async function run(action) {
+      dataAuth = readDataAuth()
+      if (!dataAuth || (dataAuth.roles || []).indexOf('admin') < 0) {
+        openDataAuthModal(function (auth) { dataAuth = auth; paint(); run(action) })
+        return
+      }
       var LABELS = { seed: '生成', seedNumbered: '追加', clearNumbered: '删除', clear: '清除', clearAll: '清空' }
       var label = LABELS[action] || '操作'
       var tip = action === 'clear'

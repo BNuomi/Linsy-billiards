@@ -8,6 +8,7 @@
  */
 (function () {
   var PURPOSE = 'banner_admin'
+  window.AppAuth.protect(PURPOSE, '#ba-upload, #ba-list, #ba-settings, #ba-challenge-duration, #ba-save-challenges, #bp-section, #bs-refresh')
   var MAX_EDGE = 1920          // 压缩最长边
   var MAX_B64 = 700 * 1024     // 云函数请求体 1MB 上限内留余量
   var QR_POLL_MS = 5000        // 扫码上传弹层打开期间列表轮询间隔
