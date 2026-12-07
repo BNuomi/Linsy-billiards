@@ -1,25 +1,22 @@
 /*
  * 轮播展示页（默认 1080×1920 竖屏 9:16 全幅播放，可切横屏 16:9 完整显示；?mode=9:16 / ?mode=16:9 强制锁定）
- * - manageBanners list 拉取图片（含 2 小时临时链接 + 每图 duration + 全局 settings.effect），60s 轮询热更新
+ * - 打开页面时读取一次播放清单、最新两项挑战、图片及列表小程序码，之后循环复用，刷新页面才更新
  * - 竖屏图片高度优先充满，宽度按原比例自适应居中；横屏 contain 完整显示
  * - 每图按各自 duration 轮播（默认 5s），?interval=秒 可强制统一时长覆盖各图配置
  * - 切换效果 fade / slide / none 由管理页全局设置，?effect=xxx 可对本机覆盖（不写存储）
- * - 坏图兜底：单图加载失败自动跳过不卡屏，全部失败显示占位；链接续期后自动恢复重载
- * - 页面隐藏时暂停切换与轮询，恢复可见立即刷新（临时链接过期兜底）
+ * - 普通轮播坏图自动跳过，全部失败显示占位；需要重新获取内容时手动刷新页面
+ * - 页面隐藏时暂停切换，恢复可见继续播放当前快照；断网时跳过需要联网的随机页面
  * - 显示比例记忆在 localStorage（bn-display-mode），展示设备固定模式免每次重设
  * - 老内核兼容：全文无 ES6+ 语法（qs 替代 URLSearchParams、Promise 链替代 async/await、
  *   removeChild 替代 Element.remove）；舞台高度由 getBoundingClientRect 实测兜底，
  *   body height:100% + overflow:hidden 硬性防底部溢出
  * - 全屏模式：角落 ⛶ 按钮或 ?fs=1 进入，隐藏顶部导航与底部页脚，舞台占满全屏；
  *   支持时联动浏览器 Fullscreen API 隐藏浏览器 UI（ESC/系统手势退出自动同步页面状态）
- * - 图片本地缓存（刷新零下载）：云函数 image_data 内网取图转 data URI，localStorage 持久化
- *   （同步读取全兼容，刷新后首帧即命中）；file_id 换图自动更新、下架自动清理；
- *   localStorage 写满自动降级为仅当次会话内存缓存；角落 ↻ 按钮清缓存强制重拉最新图
+ * - 云函数 image_data 内网取图转 data URI，当前页面常驻内存；不依赖会过期的图片签名链接
+ * - 角落 ↻ 按钮刷新整个页面，重新读取最新播放内容
  * - 手动滑动切图：触屏/鼠标左右滑（左滑下一张、右滑上一张），slide 效果反向动画，轻点仍为下一张
  */
 (function () {
-  var REFRESH_MS = 60 * 1000
-
   var stage = document.getElementById('bn-stage')
   var dotsBox = document.getElementById('bn-dots')
   var emptyBox = document.getElementById('bn-empty')
@@ -151,8 +148,6 @@
   var items = []        // [{ id, file_id, url, duration }]
   var current = -1
   var rotateTimer = null
-  var refreshTimer = null
-  var sig = ''          // 列表签名，避免无变化时重建 DOM
 
   // ── 随机展示页面（#196）──────────────────────────────────────
   // 图片整轮播完（或按每 N 张/概率）后，从已勾选且方向匹配的白名单页面中随机取一页，
@@ -190,67 +185,45 @@
     if (pageTimer) { clearTimeout(pageTimer); pageTimer = null }
   }
 
-  // ── 图片本地缓存（刷新页面零下载）────────────────────────────
-  // list 每次刷新都换发新签名 URL，直接用 URL 必随续期反复重下载。
-  // 方案：云函数 image_data 内网取图转 base64（云函数→存储内网、前端→云函数走 SDK，均无 CORS，
-  // 老内核广告机也可靠），拼 data URI 存 localStorage——同步读取、IE8+ 全兼容，
-  // 页面刷新后首帧 render 即命中，零网络展示。localStorage 写满（quota）自动降级为
-  // 仅当次会话内存缓存，不影响播放。
-  var LS_PREFIX = 'bn_img_'
-  var memCache = {} // file_id -> dataURI（当次会话常驻，避免 localStorage 大字符串反复读）
-  function imgCacheGet(key) {
-    if (memCache[key]) return memCache[key]
-    try {
-      var v = localStorage.getItem(LS_PREFIX + key)
-      if (v) { memCache[key] = v; return v }
-    } catch (e) {}
-    return ''
-  }
-  function imgCacheSet(key, uri) {
-    memCache[key] = uri
-    try { localStorage.setItem(LS_PREFIX + key, uri) } catch (e) { /* quota 满：仅内存 */ }
-  }
-  function imgCachePrune(validKeys) {
-    var k
-    for (k in memCache) { if (validKeys.indexOf(k) < 0) delete memCache[k] }
-    try {
-      var dels = []
-      for (var i = 0; i < localStorage.length; i++) {
-        var kk = localStorage.key(i)
-        if (kk && kk.indexOf(LS_PREFIX) === 0 && validKeys.indexOf(kk.slice(LS_PREFIX.length)) < 0) dels.push(kk)
-      }
-      for (var j = 0; j < dels.length; j++) localStorage.removeItem(dels[j])
-    } catch (e) {}
-  }
-  function imgCacheClear() {
-    memCache = {}
-    try {
-      var dels = []
-      for (var i = 0; i < localStorage.length; i++) {
-        var kk = localStorage.key(i)
-        if (kk && kk.indexOf(LS_PREFIX) === 0) dels.push(kk)
-      }
-      for (var j = 0; j < dels.length; j++) localStorage.removeItem(dels[j])
-    } catch (e) {}
-  }
-  // 取图：缓存命中 data URI 零网络；未命中走云函数 image_data 内网拉取并持久化；
-  // 拉取失败（云端未连接/图超 1MB 被拦）兜底签名直链（浏览器原生 img 请求总能显示）
+  // 当前页面内每个文件只取一次；并发使用同一图片也复用一个请求。
+  // 不读跨页面图片缓存，刷新页面时重新获取本次最新字节。
+  var imageRequests = Object.create(null), listCodeRequest = null
   function fetchImage(it, cb) {
     var key = it.file_id || it.id
-    var cached = imgCacheGet(key)
-    if (cached) { cb(cached); return }
-    var p
-    try { p = window.AppCloud.call('manageBanners', { action: 'image_data', file_id: key }) } catch (e) { p = null }
-    if (!p || typeof p.then !== 'function') { cb(it.url); return }
-    p.then(function (d) {
-      if (d && d.base64) {
-        var uri = 'data:' + (d.mime || 'image/jpeg') + ';base64,' + d.base64
-        imgCacheSet(key, uri)
-        cb(uri)
-        return
-      }
-      cb(it.url)
-    }, function () { cb(it.url) })
+    if (/^data:image\//.test(it.url || '')) { cb(it.url); return }
+    if (!imageRequests[key]) {
+      imageRequests[key] = Promise.resolve().then(function () {
+        return window.AppCloud.call('manageBanners', { action: 'image_data', file_id: key })
+      }).then(function (d) {
+        return d && d.base64 ? 'data:' + (d.mime || 'image/jpeg') + ';base64,' + d.base64 : it.url
+      }, function () { return it.url })
+    }
+    imageRequests[key].then(cb)
+  }
+  function addChallengeCode(slide) {
+    var details = slide.querySelector('.bc-details'), copy = document.createElement('div')
+    copy.className = 'bc-banner-copy'
+    while (details.firstChild) copy.appendChild(details.firstChild)
+    details.appendChild(copy)
+    var box = document.createElement('aside')
+    box.className = 'bc-list-qr'
+    box.innerHTML = '<div class="bc-list-qr-image"><span role="status">正在加载小程序码…</span></div><strong>微信扫码参与</strong><span>查看全部悬赏任务</span>'
+    details.appendChild(box)
+    if (!listCodeRequest) {
+      listCodeRequest = Promise.resolve().then(function () {
+        return window.AppCloud.call('getChallengeQrcode', { target: 'list', env_version: 'release' })
+      }).then(function (d) {
+        if (!d || d.target !== 'list' || d.page !== 'pages/challenges/challenges' || !d.image_base64) throw new Error('列表入口暂不可用')
+        return 'data:image/png;base64,' + d.image_base64
+      })
+    }
+    listCodeRequest.then(function (uri) {
+      var img = document.createElement('img')
+      img.alt = '微信扫码进入小程序悬赏任务列表'
+      img.src = uri
+      box.querySelector('.bc-list-qr-image').textContent = ''
+      box.querySelector('.bc-list-qr-image').appendChild(img)
+    }, function () { box.querySelector('.bc-list-qr-image').textContent = '小程序码暂不可用，请联网刷新页面' })
   }
 
   // 幻灯片与常驻元素（占位/指示点/管理入口）同居 #bn-stage：只清幻灯片，且新片插到常驻元素之前保持层叠序
@@ -281,7 +254,19 @@
       slide.className = 'bn-slide'
       if (it.kind === 'challenge') {
         slide.className += ' bc-banner'
-        slide.innerHTML = window.ChallengeCards.card(it.task)
+        var task = {}, key
+        for (key in it.task) if (Object.prototype.hasOwnProperty.call(it.task, key)) task[key] = it.task[key]
+        task.url = '' // 图片字节就绪后再设置 src，避免先请求签名链接、随后又加载 data URI。
+        slide.innerHTML = window.ChallengeCards.card(task)
+        if (it.task.url) {
+          var visual = slide.querySelector('.bc-visual'), shot = document.createElement('img')
+          shot.alt = it.task.title + ' 球形截图'
+          shot.setAttribute('draggable', 'false')
+          visual.textContent = ''
+          visual.appendChild(shot)
+          fetchImage(it.task, function (uri) { shot.src = uri })
+        }
+        addChallengeCode(slide)
         stage.insertBefore(slide, emptyBox)
         dotsBox.appendChild(document.createElement('i'))
         return
@@ -400,6 +385,7 @@
   }
 
   function shouldInsertPage() {
+    if (navigator.onLine === false) return false
     if (!pageSettings.pages_enabled || !pageCfg.length || !items.length) return false
     var mode = pageSettings.insert_mode || 'after_cycle'
     if (mode === 'every_n') return imgSincePage >= Math.max(1, Number(pageSettings.insert_n) || 1)
@@ -534,7 +520,7 @@
   }
 
   // 不用 async/await（ES2017，Chrome 55 以下整页脚本语法报错）：Promise 链全兼容
-  function refresh() {
+  function loadSnapshot() {
     var p
     try {
       p = window.AppCloud.call('manageBanners', { action: 'list' })
@@ -544,9 +530,8 @@
     }
     if (!p || typeof p.then !== 'function') return
     p.then(function (data) {
-      // 全局切换效果热更新（URL ?effect= 锁定时不跟随云端）
+      // 本次页面打开时固定播放效果、时长和内容；循环中不再读取云端。
       if (!fxLock && data.settings && EFFECTS[data.settings.effect]) applyFx(data.settings.effect)
-      // 随机页面配置热更新（正在展示的当页不受影响，下次插页用新配置）
       if (Array.isArray(data.pages)) pageCfg = data.pages
       var ps = data.settings || {}
       pageSettings = {
@@ -556,55 +541,15 @@
         jump_fallback: ps.jump_fallback !== false
       }
       var list = (data.banners || []).filter(function (b) { return !!b.url })
-      imgCachePrune(list.map(function (b) { return b.file_id || b.id })) // 下架/清空图的本地缓存一并清理
       var challenges = (data.challenges || []).slice(0, 2).map(function (t) {
         return { id: 'challenge:' + t.id, kind: 'challenge', task: t, duration: Number(ps.challenge_duration) || 15000 }
       })
       list = challenges.concat(list)
       if (!list.length) {
         items = []
-        sig = ''
         showEmpty('暂无轮播内容')
         return
       }
-      var nextSig = list.map(function (b) { return b.id }).join(',')
-      if (nextSig === sig && items.length) {
-        // 图序未变：就地合并。file_id 未变且展示正常 → 缓存命中返回稳定 data URI，src 相同零操作
-        // （60s 签名续期不再重下载，页面刷新也不重下）；换图（file_id 变）或坏图恢复 →
-        // 按缓存优先重载 src 并清除 bad 标记
-        var domSlides = stage.querySelectorAll('.bn-slide')
-        items.forEach(function (it, i) {
-          if (!list[i]) return
-          if (it.kind === 'challenge') {
-            it.task = list[i].task
-            it.duration = list[i].duration
-            if (domSlides[i]) domSlides[i].innerHTML = window.ChallengeCards.card(it.task)
-            return
-          }
-          var sameImg = (it.file_id || it.id) === (list[i].file_id || list[i].id)
-          it.file_id = list[i].file_id || it.id
-          it.url = list[i].url
-          it.duration = list[i].duration
-          var im = domSlides[i] && domSlides[i].querySelector('img')
-          if (!im) return
-          if (sameImg && !it.bad) {
-            fetchImage(list[i], function (u) {
-              if (!u || im.getAttribute('src') === u) return
-              im.src = u // 首次直链兜底后 data URI 就绪的一次性就地切换，此后每轮稳定零操作
-            })
-            return
-          }
-          // 换图或坏图恢复：重置坏标记，缓存优先重载
-          it.bad = 0
-          fetchImage(list[i], function (u) {
-            im.src = u || list[i].url
-            if (im.parentNode) im.parentNode.style.display = ''
-            if (current === i) { showStage(); restartRotate() } // 全坏转占位后救回：复播
-          })
-        })
-        return
-      }
-      sig = nextSig
       items = list
       render()
     }, function (e) {
@@ -613,22 +558,15 @@
     })
   }
 
-  function restartRefresh() {
-    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null }
-    refreshTimer = setInterval(function () {
-      if (!document.hidden) refresh()
-    }, REFRESH_MS)
-  }
-
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if (rotateTimer) { clearTimeout(rotateTimer); rotateTimer = null }
       if (pageTimer) { clearTimeout(pageTimer); pageTimer = null }
     } else {
-      refresh() // 恢复可见立即刷新（临时链接可能已过期）
       if (pageOn) { pageTimer = setTimeout(endPage, 3000) } else restartRotate()
     }
   })
+  window.addEventListener('offline', function () { if (pageOn) endPage() })
 
   // ── 手动滑动切图：触屏横滑（左滑下一张/右滑上一张），桌面鼠标拖拽同口径 ──
   // 轻点舞台仍为下一张；角落按钮不触发；滑动后 400ms 内忽略紧随的 click，避免一次手势切两张
@@ -662,16 +600,12 @@
     swipeEnd(e.clientX, e.clientY)
   })
 
-  // ── 主动刷新：清本地图片缓存 + 清签名强制完整重建，重新拉取最新图片 ──
+  // 主动刷新整个页面是唯一更新入口，循环播放/恢复可见/网络恢复均不重取数据。
   var refreshBtn = document.getElementById('bn-refresh')
   if (refreshBtn) {
     refreshBtn.addEventListener('click', function (e) {
       e.stopPropagation() // 不触发舞台点按换图
-      imgCacheClear()
-      sig = '' // 强制下轮 refresh 走完整 render（逐图重新 fetchImage 下载）
-      refresh()
-      refreshBtn.classList.add('bn-busy') // 2 秒高亮反馈，防连点
-      setTimeout(function () { refreshBtn.classList.remove('bn-busy') }, 2000)
+      window.location.reload()
     })
   }
 
@@ -687,6 +621,5 @@
     pageLayer.addEventListener('click', function () { if (pageOn && !pageReady) endPage() })
   }
 
-  refresh()
-  restartRefresh()
+  loadSnapshot()
 })()

@@ -76,6 +76,18 @@
 .bc-banner .bc-objective { margin-bottom:18px; font-size:24px; font-size:clamp(18px,2.6vw,34px); }
 .bc-banner .bc-skill-tag { font-size:inherit; }
 .bc-banner .bc-skill-reward { color:#d3e3da; }
+.bc-banner .bc-details { display:flex; align-items:flex-end; gap:28px; }
+.bc-banner-copy { flex:1; min-width:0; }
+.bc-list-qr { flex:none; width:200px; width:clamp(136px,18vw,240px); text-align:center; text-shadow:none; }
+.bc-list-qr-image { display:flex; align-items:center; justify-content:center; min-height:136px; background:#fff; color:#303b35; border:12px solid #fff; border-radius:12px; box-sizing:border-box; font-size:16px; line-height:1.5; }
+.bc-banner .bc-list-qr img { display:block; width:100%; height:auto; max-width:100%; margin:0; object-fit:contain; }
+.bc-list-qr strong,.bc-list-qr > span { display:block; margin-top:10px; font-size:18px; font-size:clamp(14px,1.8vw,24px); line-height:1.4; }
+.bc-list-qr > span { color:#d3e3da; font-size:16px; font-size:clamp(13px,1.5vw,20px); }
+@media (max-width:620px) {
+  .bc-banner .bc-details { gap:14px; padding:32px 16px 40px; }
+  .bc-list-qr { width:116px; }
+  .bc-list-qr-image { min-height:116px; border-width:8px; font-size:13px; }
+}
 /* 9:16 广告机一次展示一项，保留完整球形与两列任务信息。 */
 @media (orientation:portrait) and (min-width:621px) {
   .bc-header { padding:28px 32px 0; }
