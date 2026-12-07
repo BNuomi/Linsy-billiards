@@ -5,7 +5,7 @@
   <title>悬赏挑战 · 台球协会</title>
   <script src="./js/site-nav.js?v=20261204a"></script>
 
-  <link rel="stylesheet" href="./css/challenges.css?v=20261204f">
+  <link rel="stylesheet" href="./css/challenges.css?v=20261207-grade">
   <link rel="stylesheet" href="./css/site-nav.css?v=20261204a">
 </head>
 <body class="bc-page">
@@ -20,6 +20,7 @@
     <h2 id="bc-editor-title">发布挑战</h2>
     <form class="bc-form" id="bc-form">
       <label>任务名称<input name="title" maxlength="80" required></label>
+      <label>挑战等级<select name="grade" required><option value="">请选择等级</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
       <label>挑战目标描述<textarea name="objective" maxlength="2000" required></textarea></label>
       <fieldset class="bc-skill-field" id="bc-skill-field"><legend>所需杆法（最多 5 项，可不选）</legend><div class="bc-skill-options" id="bc-skills"></div><p class="bc-note" id="bc-skill-note" role="status"></p><button class="bc-btn" id="bc-skills-retry" type="button" hidden>重新加载杆法</button></fieldset>
       <label>奖品范围<textarea name="prize" maxlength="300" required placeholder="例如：首通奖励一支球杆；所有通关会员获得纪念奖牌"></textarea></label>
@@ -35,6 +36,6 @@
     </form>
   </dialog>
   <dialog class="bc-dialog" id="bc-participants" aria-labelledby="bc-roster-title"><h2 id="bc-roster-title">参与者与通关确认</h2><p class="bc-note">请核实挑战目标已完成后确认；首通按首次确认时间确定，重复确认不重复计数。</p><div id="bc-roster-error" class="bc-error" role="status"></div><ul class="bc-roster" id="bc-roster"></ul><button class="bc-btn" id="bc-roster-more" type="button" hidden>更多参与者</button><button class="bc-btn" id="bc-roster-close" type="button">关闭</button></dialog>
-  <script src="./js/cloud.js?v=20260926a"></script><script src="./js/common.js?v=20261204-auth-entry1"></script><script src="./js/auth.js?v=20261204-auth-entry1"></script><script src="./js/challenge-cards.js?v=20261204c"></script><script src="./js/challenges.js?v=20261204-auth-entry1"></script>
+  <script src="./js/cloud.js?v=20260926a"></script><script src="./js/common.js?v=20261204-auth-entry1"></script><script src="./js/auth.js?v=20261204-auth-entry1"></script><script src="./js/challenge-cards.js?v=20261207-grade"></script><script src="./js/challenges.js?v=20261207-grade"></script>
 </body>
 </html>

@@ -13,7 +13,8 @@ window.ChallengeCards = (function () {
   }
   function card(t) {
     var first = t.first_passed
-    return '<div class="bc-visual">' + (t.url ? '<img src="' + esc(t.url) + '" alt="' + esc(t.title) + ' 球形截图" draggable="false">' : '<span>暂无球形截图</span>') + '</div>' +
+    var grade = t.grade ? '<span class="bc-grade" role="img" aria-label="挑战等级 ' + esc(t.grade) + '">' + esc(t.grade) + '</span>' : ''
+    return grade + '<div class="bc-visual">' + (t.url ? '<img src="' + esc(t.url) + '" alt="' + esc(t.title) + ' 球形截图" draggable="false">' : '<span>暂无球形截图</span>') + '</div>' +
       '<div class="bc-details"><div class="bc-eyebrow">悬赏挑战 · ' + status(t) + '</div><h2>' + esc(t.title) + '</h2>' +
       '<p class="bc-objective">' + esc(t.objective) + '</p><dl class="bc-facts">' +
       ((t.skills || []).length ? '<div><dt>所需杆法</dt><dd><span class="bc-skill-tags">' + t.skills.map(function (s) { return '<span class="bc-skill-tag">' + esc(s.name) + '</span>' }).join('') + '</span><small class="bc-skill-reward">首次通关各 +1 熟练度 · 上限 10 · 每人仅奖励一次</small></dd></div>' : '') +

@@ -275,6 +275,7 @@
       error('bc-form-error', null)
       el('bc-editor-title').textContent = t ? '编辑挑战' : '发布挑战'
       ;['title', 'objective', 'prize', 'status'].forEach(function (k) { form.elements[k].value = t ? t[k] : (k === 'status' ? 'published' : '') })
+      form.elements.grade.value = (t && t.grade) || ''
       form.elements.starts_at.value = localTime(t ? t.starts_at : Date.now())
       form.elements.ends_at.value = localTime(t ? t.ends_at : Date.now() + 7 * 86400000)
       var select = el('bc-shot')
@@ -311,6 +312,7 @@
       if (skillRewardsSupported && skillsLoading) throw new Error('杆法目录正在加载，请稍后保存')
       var data = { id: editing && editing.id, revision: editing && editing.revision,
         title: form.elements.title.value, objective: form.elements.objective.value, prize: form.elements.prize.value,
+        grade: form.elements.grade.value,
         starts_at: fromLocal(form.elements.starts_at.value), ends_at: fromLocal(form.elements.ends_at.value),
         status: form.elements.status.value, file_id: form.elements.file_id.value }
       if (skillRewardsSupported && skillsReady) {

@@ -21,8 +21,9 @@
 .bc-banner .bc-skill-reward { color:#b8c9be; }
 .bc-btn:disabled { opacity:.45; cursor:default; }
 .bc-track { position:relative; display:flex; gap:24px; overflow-x:auto; scroll-snap-type:x mandatory; padding:24px 20px; padding:24px max(20px,calc((100vw - 900px)/2)); scrollbar-width:thin; }
-.bc-card { display:flex; flex:0 0 900px; width:900px; max-width:calc(100vw - 40px); align-items:stretch; border:1px solid var(--border); background:var(--card); border-radius:24px; overflow:hidden; scroll-snap-align:center; transform:scale(.96); opacity:.65; transition:transform .25s,opacity .25s; }
+.bc-card { position:relative; display:flex; flex:0 0 900px; width:900px; max-width:calc(100vw - 40px); align-items:stretch; border:1px solid var(--border); background:var(--card); border-radius:24px; overflow:hidden; scroll-snap-align:center; transform:scale(.96); opacity:.65; transition:transform .25s,opacity .25s; }
 .bc-card.is-current { transform:scale(1); opacity:1; box-shadow:0 14px 40px #00000012; }
+.bc-grade { position:absolute; z-index:1; top:12px; right:12px; width:40px; height:40px; border-radius:10px; background:#173d69; color:#fff; text-align:center; font-size:24px; font-weight:800; line-height:40px; }
 .bc-visual { flex:0 0 40%; min-width:0; display:flex; align-items:center; justify-content:center; background:#0d3a1e; padding:16px; }
 .bc-visual img { display:block; max-width:100%; max-height:640px; object-fit:contain; }
 .bc-details { flex:1; min-width:0; padding:28px; overflow-wrap:anywhere; }
