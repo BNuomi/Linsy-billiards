@@ -1,17 +1,19 @@
 /*
  * 网页端斯诺克记分页：对齐小程序 snooker-match 流程
  * - mode 1 简易翻局（history:[{w}]）；mode 2 单局比分（球值 1-7 加分 / 犯规罚 4-7 分给对手）
- * - 同一云函数 saveC8Progress / finishMatch，game_type='snooker'，red_count 15|6
+ * - 同一云函数 saveC8Progress / finishMatch，game_type='snooker'，red_count 15|10|6
  * - match_ops 扫码授权，web_token 随调用；?match_id= 恢复进行中对局（无编辑权只读）
  */
 ;(function () {
   var U = window.AppUI
   var AUTH_PURPOSE = 'match_ops'
+  var flow = window.SnookerFlow
   var SYNC_DEBOUNCE = 800
 
   var state = {
-    mode: 1,
+    mode: 2,
     redCount: 15,
+    handicap: null,
     bestOf: 5,
     playerA: null,
     playerB: null,
@@ -29,6 +31,8 @@
   }
   var members = []
   var syncTimer = null
+  var syncInFlight = false
+  var syncRequested = false
   var syncFailToastAt = 0
 
   function el(id) { return document.getElementById(id) }
@@ -138,6 +142,7 @@
     slot.classList.toggle('empty', !p)
     slot.querySelector('.ps-name').textContent = p ? p.name : '点击选择'
     el('start-btn').disabled = !(state.playerA && state.playerB)
+    renderHandicapSetup()
   }
 
   function compPayload() {
@@ -166,7 +171,12 @@
   }
 
   async function syncProgress() {
-    if (!state.playerA || !state.playerB || state.readOnly) return
+    if (!state.playerA || !state.playerB || state.readOnly || state.submitting) return
+    if (syncInFlight) {
+      syncRequested = true
+      return
+    }
+    syncInFlight = true
     var ds = displayScore()
     var frameScore = {}
     frameScore[state.playerA._id] = ds.a
@@ -185,6 +195,7 @@
           scoreB: state.scoreB,
           history: state.history,
           snFrames: state.snFrames,
+          handicap: state.handicap,
           snCur: state.snCur
         },
         ...compPayload()
@@ -196,6 +207,12 @@
       if (now - syncFailToastAt > 5000) {
         syncFailToastAt = now
         U.toast('比分同步失败：' + ((e && e.message) || '网络异常'), 'error')
+      }
+    } finally {
+      syncInFlight = false
+      if (syncRequested) {
+        syncRequested = false
+        syncProgress()
       }
     }
   }
@@ -222,6 +239,7 @@
   }
 
   function renderPanels() {
+    el('undo-btn').classList.toggle('ms-hidden', state.mode !== 1)
     el('panel-m1').classList.toggle('ms-hidden', state.mode !== 1)
     el('panel-m2').classList.toggle('ms-hidden', state.mode !== 2)
   }
@@ -242,6 +260,29 @@
     el('sn-name-b').textContent = nameOf('B')
     el('sn-pts-a').textContent = cur.sa
     el('sn-pts-b').textContent = cur.sb
+    renderHandicapBadges(cur.handicap)
+    el('sn-handicap').disabled = state.readOnly
+    var stats = flow.frameStats(cur, state.redCount)
+    el('sn-gap').textContent = stats.gap
+    el('sn-remaining').textContent = stats.remaining
+    el('sn-over').classList.toggle('ms-hidden', stats.gap <= stats.remaining)
+    var reds = el('sn-reds')
+    if (reds.options.length !== state.redCount + 1) {
+      reds.replaceChildren()
+      for (var i = 0; i <= state.redCount; i++) {
+        reds.add(new Option(String(i), String(i)))
+      }
+    }
+    reds.value = stats.reds
+    reds.disabled = state.readOnly
+    var breaks = flow.scoringBreaks(cur.events)
+    var shown = breaks.all.filter(function (run) { return run.points > 20 || run === breaks.current })
+    el('sn-breaks').innerHTML = shown.map(function (run) {
+      return '<span class="sn-break' + (run.points > 20 ? ' sn-highlight' : '') + '">' +
+        (run === breaks.current ? '当前一杆 ' : '') + esc(nameOf(run.player)) + ' +' + run.points + '</span>'
+    }).join('')
+    el('sn-endframe').disabled = state.readOnly || !flow.hasFrameScore(cur)
+    el('sn-undo').disabled = state.readOnly || (!cur.events.length && !state.snFrames.length)
     el('sn-side-a').classList.toggle('active', cur.active === 'A')
     el('sn-side-b').classList.toggle('active', cur.active === 'B')
     var box = el('sn-events')
@@ -249,17 +290,28 @@
       box.innerHTML = '<div class="eventlog-empty">本局暂无记录</div>'
     } else {
       box.innerHTML = cur.events.map(function (ev) {
+        if (ev.type === 'reds') {
+          return '<span class="ev-row"><span class="ev-chip">余红 ' + ev.reds + '</span></span>'
+        }
+        if (ev.type === 'turn') {
+          return '<span class="ev-row"><span class="ev-chip">' + esc(nameOf(ev.side)) + ' 换手</span></span>'
+        }
         if (ev.type === 'foul') {
-          return '<span class="ev-row"><span class="ev-chip"><b>' + esc(nameOf(ev.side)) + '</b>' +
+          return '<span class="ev-row"><span class="ev-chip"><b>' + esc(nameOf(foulRecipient(ev))) + '</b>' +
             '<span class="ev-foul">犯 +' + ev.pts + '</span></span></span>'
         }
         return '<span class="ev-row"><span class="ev-chip"><span class="ev-dot" style="background:' +
           (BALL_DOT[ev.pts] || '#999') + ';"></span><b>' + esc(nameOf(ev.side)) + '</b>+' + ev.pts + '</span></span>'
       }).join('')
     }
-    var fr = el('sn-frames')
-    fr.innerHTML = state.snFrames.map(function (f, i) {
-      return '<div class="fr">第 ' + (i + 1) + ' 局：' + esc(nameOf(f.w)) + ' 胜（' + f.sa + ' : ' + f.sb + '）</div>'
+    el('sn-frames').innerHTML = state.snFrames.map(function (f, i) {
+      var highlights = flow.scoringBreaks(f.events || []).all.filter(function (run) {
+        return run.points > 20
+      }).map(function (run) {
+        return '<span class="sn-highlight">' + esc(nameOf(run.player)) + ' +' + run.points + '</span>'
+      }).join('')
+      return '<div class="fr">第 ' + (i + 1) + ' 局：' + esc(nameOf(f.w)) + ' 胜（' + f.sa + ' : ' + f.sb + '）' +
+        (highlights ? '<div class="sn-breaks">' + highlights + '</div>' : '') + '</div>'
     }).join('')
   }
 
@@ -292,6 +344,68 @@
   }
 
   /* ---------- 模式二 ---------- */
+  function renderHandicapBadges(handicap) {
+    ['A', 'B'].forEach(function (side) {
+      var badge = el('sn-handicap-' + side.toLowerCase())
+      var visible = handicap && handicap.side === side
+      badge.textContent = visible ? '让 ' + handicap.points + ' 分' : ''
+      badge.hidden = !visible
+    })
+  }
+
+  function renderHandicapSetup() {
+    var handicap = state.handicap
+    el('setup-handicap').textContent = handicap ? nameOf(handicap.side) + ' 让 ' + handicap.points + ' 分 · 设置' : '让分设置'
+  }
+
+  function openHandicap() {
+    if (state.readOnly || state.submitting) return
+    el('handicap-side-a').textContent = nameOf('A') + ' 让分'
+    el('handicap-side-b').textContent = nameOf('B') + ' 让分'
+    el('handicap-side').value = state.handicap ? state.handicap.side : ''
+    el('handicap-points').value = state.handicap ? state.handicap.points : ''
+    updateHandicapInput()
+    el('handicap-dialog').showModal()
+  }
+
+  function updateHandicapInput() {
+    var enabled = !!el('handicap-side').value
+    el('handicap-points').disabled = !enabled
+    el('handicap-points').required = enabled
+  }
+
+  function saveHandicap(event) {
+    event.preventDefault()
+    var side = el('handicap-side').value
+    var handicap = flow.normalizeHandicap({ side: side, points: el('handicap-points').valueAsNumber })
+    if (side && !handicap) {
+      U.toast('请输入正整数分值', 'error')
+      return
+    }
+    state.handicap = handicap
+    el('handicap-dialog').close()
+    renderHandicapSetup()
+    if (el('scoring').classList.contains('ms-hidden')) return
+    if (flow.hasFrameScore(state.snCur)) {
+      U.toast('让分设置从下一局生效')
+    } else {
+      state.snCur = flow.setFrameHandicap(state.snCur, handicap)
+    }
+    afterChange(true)
+  }
+
+  function snTurn(side) {
+    var cur = state.snCur
+    if (state.readOnly || cur.active === side) return
+    cur.events.push({ side: side, pts: 0, type: 'turn', prev: cur.active })
+    cur.active = side
+    afterChange(false)
+  }
+
+  function foulRecipient(ev) {
+    return ev.prev === 'A' ? 'B' : (ev.prev === 'B' ? 'A' : ev.side)
+  }
+
   function snPot(pts) {
     if (state.readOnly) return
     var cur = state.snCur
@@ -307,7 +421,7 @@
     var cur = state.snCur
     var shooter = cur.active
     var opponent = shooter === 'A' ? 'B' : 'A'
-    var ev = { side: shooter, pts: pts, type: 'foul', prev: shooter }
+    var ev = { side: opponent, pts: pts, type: 'foul', prev: shooter }
     if (opponent === 'A') cur.sa += pts
     else cur.sb += pts
     cur.events.push(ev)
@@ -324,8 +438,8 @@
       if (ev.type === 'pot') {
         if (ev.side === 'A') cur.sa -= ev.pts
         else cur.sb -= ev.pts
-      } else {
-        var opponent = ev.side === 'A' ? 'B' : 'A'
+      } else if (ev.type === 'foul') {
+        var opponent = foulRecipient(ev)
         if (opponent === 'A') cur.sa -= ev.pts
         else cur.sb -= ev.pts
       }
@@ -338,7 +452,8 @@
     state.snCur = {
       sa: last.sa,
       sb: last.sb,
-      active: state.snFrames.length % 2 === 0 ? 'A' : 'B',
+      handicap: last.handicap || null,
+      active: last.active || ((last.events || []).length ? last.events[last.events.length - 1].side : last.w),
       events: last.events || []
     }
     afterChange(true)
@@ -348,18 +463,18 @@
   function snEndFrame() {
     if (state.readOnly) return
     var cur = state.snCur
-    if (!cur.events.length) { U.toast('本局暂无记录', 'error'); return }
+    if (!flow.hasFrameScore(cur)) { U.toast('本局暂无记录', 'error'); return }
     if (cur.sa === cur.sb) { U.toast('比分持平，请继续加分或重摆', 'error'); return }
     var w = cur.sa > cur.sb ? 'A' : 'B'
-    state.snFrames.push({ sa: cur.sa, sb: cur.sb, w: w, events: cur.events })
-    state.snCur = { sa: 0, sb: 0, active: state.snFrames.length % 2 === 0 ? 'A' : 'B', events: [] }
+    state.snFrames.push({ sa: cur.sa, sb: cur.sb, w: w, active: cur.active, handicap: cur.handicap || null, events: cur.events })
+    state.snCur = flow.newFrame(state.snFrames.length, state.handicap)
     afterChange(true)
   }
 
   /* ---------- 结束对局 ---------- */
   async function finish() {
     if (state.readOnly || state.submitting) return
-    if (state.mode === 2 && state.snCur.events.length) {
+    if (state.mode === 2 && flow.hasFrameScore(state.snCur)) {
       U.toast('本局未结束，请先结束本局', 'error')
       return
     }
@@ -387,9 +502,9 @@
             winner: winnerId,
             score_winner: hi,
             score_loser: lo,
-            events: (f.events || []).map(function (ev) {
+            events: (f.events || []).filter(function (ev) { return ev.type !== 'reds' }).map(function (ev) {
               return {
-                player: ev.side === 'A' ? state.playerA._id : state.playerB._id,
+                player: (ev.type === 'foul' ? foulRecipient(ev) : ev.side) === 'A' ? state.playerA._id : state.playerB._id,
                 pts: ev.pts,
                 type: ev.type
               }
@@ -455,17 +570,18 @@
       state.matchId = m._id
       state.mode = m.mode || 1
       state.bestOf = m.best_of || 5
-      state.redCount = m.red_count === 6 ? 6 : 15
+      state.redCount = [6, 10, 15].includes(m.red_count) ? m.red_count : 15
       state.competition = m.competition_id ? { _id: m.competition_id, name: m.competition_name || '' } : null
       state.readOnly = !d.can_edit
       var p = m.progress || {}
       state.scoreA = p.scoreA || 0
       state.scoreB = p.scoreB || 0
       state.history = Array.isArray(p.history) ? p.history : []
+      state.handicap = flow.normalizeHandicap(p.handicap)
       state.snFrames = Array.isArray(p.snFrames) ? p.snFrames : []
       state.snCur = p.snCur && Array.isArray(p.snCur.events)
         ? p.snCur
-        : { sa: 0, sb: 0, active: state.snFrames.length % 2 === 0 ? 'A' : 'B', events: [] }
+        : flow.newFrame(state.snFrames.length, state.handicap)
       el('setup').classList.add('ms-hidden')
       el('scoring').classList.remove('ms-hidden')
       if (state.readOnly) el('readonly-banner').classList.remove('ms-hidden')
@@ -484,13 +600,6 @@
     })
     el('slot-a').addEventListener('click', function () { openPicker(function (p) { state.playerA = p; paintSlot('A') }) })
     el('slot-b').addEventListener('click', function () { openPicker(function (p) { state.playerB = p; paintSlot('B') }) })
-    document.querySelectorAll('#mode-cards .mode-card').forEach(function (card) {
-      card.addEventListener('click', function () {
-        state.mode = Number(card.getAttribute('data-mode'))
-        document.querySelectorAll('#mode-cards .mode-card').forEach(function (c) { c.classList.remove('active') })
-        card.classList.add('active')
-      })
-    })
     document.querySelectorAll('#red-chips .chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
         state.redCount = Number(chip.getAttribute('data-red'))
@@ -510,10 +619,16 @@
       var id = sel.value
       state.competition = id ? { _id: id, name: sel.options[sel.selectedIndex].textContent } : null
     })
+    el('setup-handicap').addEventListener('click', openHandicap)
+    el('sn-handicap').addEventListener('click', openHandicap)
+    el('handicap-side').addEventListener('change', updateHandicapInput)
+    el('handicap-form').addEventListener('submit', saveHandicap)
+    el('handicap-cancel').addEventListener('click', function () { el('handicap-dialog').close() })
     el('start-btn').addEventListener('click', function () {
       if (!(state.playerA && state.playerB)) return
       el('setup').classList.add('ms-hidden')
       el('scoring').classList.remove('ms-hidden')
+      state.snCur = flow.newFrame(0, state.handicap)
       renderAll()
       queueSync(true)
     })
@@ -522,17 +637,21 @@
     el('flip-b').addEventListener('click', function () { addWin('B') })
 
     el('sn-side-a').addEventListener('click', function () {
-      if (state.readOnly) return
-      state.snCur.active = 'A'
-      renderM2()
+      snTurn('A')
     })
     el('sn-side-b').addEventListener('click', function () {
-      if (state.readOnly) return
-      state.snCur.active = 'B'
-      renderM2()
+      snTurn('B')
     })
-    document.querySelectorAll('#ball-btns .ball-btn').forEach(function (btn) {
+    document.querySelectorAll('#ball-btns .ball-btn:not(.foul-btn)').forEach(function (btn) {
       btn.addEventListener('click', function () { snPot(Number(btn.getAttribute('data-pts'))) })
+    })
+    el('sn-reds').addEventListener('change', function () {
+      if (state.readOnly) return
+      var cur = state.snCur
+      var reds = Number(el('sn-reds').value)
+      if (!Number.isInteger(reds) || reds < 0 || reds > state.redCount) return
+      cur.events.push({ type: 'reds', reds: reds, pts: 0, side: cur.active, prev: cur.active })
+      afterChange(false)
     })
     document.querySelectorAll('.foul-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { snFoul(Number(btn.getAttribute('data-pts'))) })

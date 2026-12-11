@@ -750,9 +750,13 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .player-slot .ps-label { font-size: 12px; color: var(--muted-foreground); font-weight: 700; letter-spacing: .1em; }
         .player-slot .ps-name { font-size: 20px; font-weight: 800; margin-top: calc(var(--spacing) * 2); }
         .player-slot.empty .ps-name { color: var(--muted-foreground); font-weight: 500; font-size: 15px; }
-        .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--spacing) * 3); }
-        .mode-card { padding: calc(var(--spacing) * 4); cursor: pointer; text-align: center; transition: border-color .18s ease; }
-        .mode-card.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--ring); }
+        .mode-card { padding: calc(var(--spacing) * 4); text-align: center; }
+        .sn-status, .sn-breaks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 13px; }
+        .sn-status, .sn-breaks:not(:empty) { margin-bottom: 10px; }
+        .sn-status { flex-direction: column; flex-wrap: nowrap; gap: 5px; white-space: nowrap; margin: 0; }
+        .sn-reds-label select { color: var(--foreground); background: var(--secondary); border: 1px solid var(--border); border-radius: 5px; padding: 2px; }
+        .sn-break { padding: 2px 8px; border-radius: 999px; background: var(--secondary); }
+        .sn-highlight { padding: 2px 8px; border-radius: 999px; background: #fde68a; color: #713f12; font-weight: 700; }
         .mode-card .mc-name { font-weight: 700; font-size: 15px; }
         .mode-card .mc-desc { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
         .chip-row { display: flex; gap: calc(var(--spacing) * 2); flex-wrap: wrap; }
@@ -780,22 +784,35 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
         /* 模式二：比分 */
         .sn-cur { padding: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 4); }
-        .sn-cur-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--spacing) * 4); margin-bottom: calc(var(--spacing) * 5); }
+        .sn-setup-handicap { margin-top: 10px; }
+        .sn-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .sn-frame-head .sn-frame-label { margin: 0; }
+        .sn-handicap-slot { display: flex; align-items: center; min-height: 23px; font-size: 12px; }
+        .sn-handicap-slot--a { justify-content: flex-end; }
+        .sn-handicap-dialog { width: min(320px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); }
+        .sn-handicap-dialog::backdrop { background: rgba(0,0,0,.45); }
+        .sn-handicap-dialog form { display: grid; gap: 12px; }
+        .sn-handicap-dialog h2 { margin: 0; font-size: 18px; }
+        .sn-handicap-dialog label { display: grid; gap: 4px; }
+        .sn-handicap-actions { display: flex; justify-content: flex-end; gap: 8px; }
+        .sn-cur-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
         .sn-side { text-align: center; cursor: pointer; padding: calc(var(--spacing) * 3); border-radius: var(--radius); border: 2px solid transparent; transition: border-color .15s ease; }
         .sn-side.active { border-color: var(--primary); }
         .sn-side .sn-name { font-size: 15px; font-weight: 700; }
         .sn-side .sn-pts { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
         .sn-side .sn-tip { font-size: 11px; color: var(--muted-foreground); }
         .sn-frame-label { text-align: center; font-size: 12px; color: var(--muted-foreground); margin-bottom: calc(var(--spacing) * 3); }
-        .ball-btns { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
-        .ball-btn { aspect-ratio: .82; border: none; border-radius: calc(var(--radius) * .7); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.15); transition: transform .12s ease; padding: 4px; }
+        .ball-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
+        .ball-btn { aspect-ratio: 1; width: min(100%, 78px); border: none; border-radius: calc(var(--radius) * .7); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.15); transition: transform .12s ease; padding: 4px; }
+        .ball-btn.ball-btn--white { background: #fff; color: #bb1d25; border: 1px solid #d6d9df; }
+        .ball-btn--white .bb-pts { color: inherit; }
         .ball-btn:hover { transform: scale(1.05); }
         .ball-btn .bb-dot { width: 38%; aspect-ratio: 1; border-radius: 999px; box-shadow: inset 0 -2px 4px rgba(0,0,0,.3); }
         .ball-btn .bb-pts { font-size: 14px; font-weight: 800; color: var(--foreground); }
         .foul-row { display: flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 2); flex-wrap: wrap; margin-bottom: calc(var(--spacing) * 4); }
         .foul-row .fl-label { font-size: 13px; color: var(--muted-foreground); font-weight: 600; }
-        .foul-btn { height: 34px; padding: 0 calc(var(--spacing) * 3.5); border-radius: 999px; border: 1px solid var(--state-error); background: var(--card); color: var(--state-error); font-size: 13px; font-weight: 700; cursor: pointer; }
-        .foul-btn:hover { background: var(--state-error); color: #fff; }
+        .foul-row .foul-btn { height: 34px; padding: 0 calc(var(--spacing) * 3.5); border-radius: 999px; border: 1px solid var(--state-error); background: var(--card); color: var(--state-error); font-size: 13px; font-weight: 700; cursor: pointer; }
+        .foul-row .foul-btn:hover { background: var(--state-error); color: #fff; }
         .sn-tools { display: flex; justify-content: center; gap: calc(var(--spacing) * 3); flex-wrap: wrap; }
 
         .eventlog { padding: calc(var(--spacing) * 4); }
@@ -830,7 +847,6 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .footer-links a:hover { color: var(--foreground); }
         .footer-bottom { color: var(--muted-foreground); font-size: 12px; }
         @media (max-width: 640px) {
-          .ball-btns { grid-template-columns: repeat(4, 1fr); }
           .score-head .sh-score { font-size: 26px; }
           .flip-panel .fp-score { font-size: 40px; }
         }
@@ -863,24 +879,20 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
                 <div class="ps-name">点击选择</div>
               </div>
             </div>
+            <button class="chip sn-setup-handicap" id="setup-handicap" type="button">让分设置</button>
           </div>
           <div>
             <h2 class="ms-sec-title">记分模式</h2>
-            <div class="mode-cards" id="mode-cards">
-              <div class="ms-card mode-card active" data-mode="1" role="button" tabindex="0">
-                <div class="mc-name">简易翻局</div>
-                <div class="mc-desc">只记每局胜负</div>
-              </div>
-              <div class="ms-card mode-card" data-mode="2" role="button" tabindex="0">
-                <div class="mc-name">单局比分</div>
-                <div class="mc-desc">球值加分 / 犯规罚分</div>
-              </div>
+            <div class="ms-card mode-card">
+              <div class="mc-name">单局比分</div>
+              <div class="mc-desc">球值加分 / 犯规罚分</div>
             </div>
           </div>
           <div>
-            <h2 class="ms-sec-title">红球数</h2>
+            <h2 class="ms-sec-title">红球赛制</h2>
             <div class="chip-row" id="red-chips">
               <button class="chip active" data-red="15" type="button">15 红（标准）</button>
+              <button class="chip" data-red="10" type="button">10 红</button>
               <button class="chip" data-red="6" type="button">6 红（快局）</button>
             </div>
           </div>
@@ -937,20 +949,31 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           <!-- 模式二 -->
           <div id="panel-m2" class="ms-hidden">
             <div class="ms-card sn-cur">
-              <div class="sn-frame-label" id="sn-frame-label">第 1 局 · 点击选手卡切换加分方</div>
+              <div class="sn-frame-head">
+                <div class="sn-frame-label" id="sn-frame-label">第 1 局 · 点击选手卡切换加分方</div>
+                <button class="chip" id="sn-handicap" type="button">让分设置</button>
+              </div>
               <div class="sn-cur-head">
                 <div class="sn-side active" id="sn-side-a" role="button" tabindex="0">
                   <div class="sn-name" id="sn-name-a">选手A</div>
+                  <div class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></div>
                   <div class="sn-pts" id="sn-pts-a">0</div>
                   <div class="sn-tip">加分中</div>
                 </div>
-                <div style="font-size:22px;font-weight:800;color:var(--muted-foreground);">:</div>
+                <div class="sn-status">
+                  <span>分差 <b id="sn-gap">0</b></span>
+                  <span>剩余 <b id="sn-remaining">147</b></span>
+                  <strong class="sn-highlight ms-hidden" id="sn-over">超分</strong>
+                  <label class="sn-reds-label">余红 <select id="sn-reds" aria-label="调整剩余红球"></select></label>
+                </div>
                 <div class="sn-side" id="sn-side-b" role="button" tabindex="0">
                   <div class="sn-name" id="sn-name-b">选手B</div>
+                  <div class="sn-handicap-slot sn-handicap-slot--b"><span class="sn-highlight" id="sn-handicap-b" hidden></span></div>
                   <div class="sn-pts" id="sn-pts-b">0</div>
                   <div class="sn-tip">加分中</div>
                 </div>
               </div>
+              <div class="sn-breaks" id="sn-breaks"></div>
               <div class="ball-btns" id="ball-btns">
                 <button class="ball-btn" data-pts="1" type="button"><span class="bb-dot" style="background:#e53935;"></span><span class="bb-pts">红 1</span></button>
                 <button class="ball-btn" data-pts="2" type="button"><span class="bb-dot" style="background:#f5c518;"></span><span class="bb-pts">黄 2</span></button>
@@ -959,6 +982,11 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
                 <button class="ball-btn" data-pts="5" type="button"><span class="bb-dot" style="background:#2962ff;"></span><span class="bb-pts">蓝 5</span></button>
                 <button class="ball-btn" data-pts="6" type="button"><span class="bb-dot" style="background:#f48fb1;"></span><span class="bb-pts">粉 6</span></button>
                 <button class="ball-btn" data-pts="7" type="button"><span class="bb-dot" style="background:#212121;"></span><span class="bb-pts">黑 7</span></button>
+                <button class="ball-btn foul-btn ball-btn--white" data-pts="4" aria-label="犯规，给对手加 4 分" type="button"><span class="bb-pts">+4</span><span>犯规</span></button>
+              </div>
+              <div class="ms-card eventlog">
+                <div class="ms-sec-title">本局流水</div>
+                <div id="sn-events"><div class="eventlog-empty">本局暂无记录</div></div>
               </div>
               <div class="foul-row">
                 <span class="fl-label">犯规罚分（记给对手）：</span>
@@ -968,13 +996,9 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
                 <button class="foul-btn" data-pts="7" type="button">罚 7</button>
               </div>
               <div class="sn-tools">
-                <button class="chip" id="sn-undo" type="button">撤销</button>
+                <button class="chip" id="sn-undo" type="button">撤销上一步</button>
                 <button class="chip active" id="sn-endframe" type="button">结束本局</button>
               </div>
-            </div>
-            <div class="ms-card eventlog">
-              <div class="ms-sec-title" style="margin-bottom:calc(var(--spacing) * 2);">本局流水</div>
-              <div id="sn-events"><div class="eventlog-empty">本局暂无记录</div></div>
             </div>
             <div class="sn-frames" id="sn-frames"></div>
           </div>
@@ -985,6 +1009,26 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           </div>
         </section>
       </div>
+
+      <dialog class="sn-handicap-dialog" id="handicap-dialog" aria-labelledby="handicap-title">
+        <form id="handicap-form">
+          <h2 id="handicap-title">让分设置</h2>
+          <label>让分选手
+            <select class="setup-comp" id="handicap-side">
+              <option value="">不让分</option>
+              <option value="A" id="handicap-side-a">选手 A 让分</option>
+              <option value="B" id="handicap-side-b">选手 B 让分</option>
+            </select>
+          </label>
+          <label>让分分值
+            <input class="setup-comp" id="handicap-points" type="number" min="1" step="1" inputmode="numeric">
+          </label>
+          <div class="sn-handicap-actions">
+            <button class="btn btn-secondary" id="handicap-cancel" type="button">取消</button>
+            <button class="btn btn-primary" type="submit">保存</button>
+          </div>
+        </form>
+      </dialog>
 
       <!-- Footer -->
       <footer class="page-footer">
@@ -1008,7 +1052,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/auth.js?v=20261204-auth-entry1"></script>
-    <script src="./js/snooker-score.js?v=20261204-auth-entry1"></script>
+    <script src="./js/snooker-flow.js?v=20261211-handicap"></script>
+    <script src="./js/snooker-score.js?v=20261211-handicap"></script>
 
 </body>
 </html>

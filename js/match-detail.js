@@ -192,6 +192,9 @@
       var flow = ''
       if (Array.isArray(f.events) && f.events.length > 0) {
         flow = '<div class="md-frame-flow">' + f.events.map(function (ev) {
+          if (ev.type === 'turn') {
+            return '<span class="md-flow-chip">换手</span>'
+          }
           var dotCls = ev.type === 'foul' ? 'foul' : (BALL_CLS[ev.pts] || 'red')
           return '<span class="md-flow-chip' + (ev.player !== ids[0] ? ' md-flow-chip--b' : '') + '">' +
             '<i class="md-flow-chip__dot md-flow-chip__dot--' + dotCls + '"></i>' +
@@ -200,13 +203,18 @@
           '</span>'
         }).join('') + '</div>'
       }
+      var highlights = window.SnookerFlow.scoringBreaks(f.events || []).all.filter(function (run) {
+        return run.points > 20
+      }).map(function (run) {
+        return '<strong class="md-flow-break">' + U.escapeHtml(nameOf(members, run.player)) + ' +' + run.points + '</strong>'
+      }).join('')
       return '<div class="md-frame-block">' +
         '<div class="md-frame-row">' +
           '<span class="md-frame-seq">第 ' + f.seq + ' 局</span>' +
           '<span class="md-frame-winner">' + U.escapeHtml(nameOf(members, f.winner)) + '</span>' +
           '<span></span>' +
           (detail ? '<span class="md-frame-detail">' + detail + '</span>' : '<span></span>') +
-        '</div>' + flow +
+        '</div>' + flow + (highlights ? '<div class="md-frame-flow">' + highlights + '</div>' : '') +
       '</div>'
     }).join('')
     el('md-frames').innerHTML = rows || '<div class="md-empty">暂无逐局记录</div>'
