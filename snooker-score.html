@@ -870,10 +870,40 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .sn-setup-handicap { margin-top: 10px; }
         .sn-cur-head {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) clamp(76px, 13vw, 134px) minmax(0, 1fr);
+          grid-template-columns: minmax(104px, 114px) minmax(0, 1fr) clamp(76px, 11vw, 130px) minmax(0, 1fr) minmax(104px, 114px);
+          grid-template-areas: "avatar-a player-a metrics player-b avatar-b";
           align-items: stretch;
           gap: clamp(7px, 1.6vw, 18px);
           margin-bottom: 14px;
+        }
+        #sn-side-a { grid-area: player-a; }
+        #sn-side-b { grid-area: player-b; }
+        .sn-status { grid-area: metrics; }
+        .sn-avatar[data-avatar-side="A"] { grid-area: avatar-a; }
+        .sn-avatar[data-avatar-side="B"] { grid-area: avatar-b; }
+        .sn-avatar {
+          min-width: 0; display: flex; flex-direction: column; align-items: center; align-self: start;
+          padding-top: 16px; gap: 6px; text-align: center; color: var(--score-muted); font-size: 12px;
+        }
+        .sn-avatar-visual { position: relative; width: min(100%, 108px); }
+        .sn-avatar img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 13px; border: 1px solid var(--score-line); }
+        .sn-avatar img[hidden], .sn-avatar button[hidden] { display: none; }
+        .sn-avatar[data-avatar-kind="qr"] img { object-fit: contain; padding: 3px; background: #fff; }
+        .sn-avatar [role="status"]:empty { display: none; }
+        .sn-avatar-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+        .sn-avatar button { color: var(--score-text); background: var(--score-deep); border: 1px solid var(--score-line); border-radius: 7px; padding: 4px 6px; font: inherit; cursor: pointer; }
+        .sn-avatar .sn-avatar-switch { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 13px; background: transparent; }
+        .sn-avatar[data-avatar-kind="fallback"] img { object-position: center 68%; }
+        .sn-avatar [data-avatar-approve] { background: var(--score-action); color: var(--score-action-text); }
+        .sn-avatar-dialog img { width: min(285px, 100%); aspect-ratio: 1; display: block; margin: 14px auto; border-radius: 12px; background: #fff; }
+        .sn-avatar-dialog button { display: block; margin-left: auto; }
+        @media (max-width: 880px) {
+          .sn-cur-head {
+            grid-template-columns: minmax(0, 1fr) clamp(76px, 13vw, 134px) minmax(0, 1fr);
+            grid-template-areas: "avatar-a metrics avatar-b" "player-a metrics player-b";
+          }
+          .sn-avatar { padding-top: 0; align-self: end; }
+          .sn-avatar-visual { width: min(100%, 92px); }
         }
         .sn-side {
           position: relative;
@@ -1128,6 +1158,19 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           <!-- 模式二 -->
           <div id="panel-m2" class="ms-hidden">
             <div class="sn-cur-head">
+              <aside class="sn-avatar" data-avatar-side="A" aria-label="A 位头像">
+                <div class="sn-avatar-visual">
+                  <img alt="" referrerpolicy="no-referrer" hidden>
+                  <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
+                </div>
+                <span role="status"></span>
+                <div class="sn-avatar-actions">
+                  <button data-avatar-open type="button" hidden>生成二维码</button>
+                  <button data-avatar-zoom type="button" hidden>放大</button>
+                  <button data-avatar-approve type="button" hidden>确认</button>
+                  <button data-avatar-clear type="button" hidden>清除</button>
+                </div>
+              </aside>
               <button class="sn-side active" id="sn-side-a" type="button" aria-pressed="true">
                 <span class="sn-name" id="sn-name-a">选手A</span>
                 <span class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></span>
@@ -1148,6 +1191,19 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
                 <span class="sn-pts" id="sn-pts-b">0</span>
                 <span class="sn-tip" id="sn-tip-b">点击切换</span>
               </button>
+              <aside class="sn-avatar" data-avatar-side="B" aria-label="B 位头像">
+                <div class="sn-avatar-visual">
+                  <img alt="" referrerpolicy="no-referrer" hidden>
+                  <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
+                </div>
+                <span role="status"></span>
+                <div class="sn-avatar-actions">
+                  <button data-avatar-open type="button" hidden>生成二维码</button>
+                  <button data-avatar-zoom type="button" hidden>放大</button>
+                  <button data-avatar-approve type="button" hidden>确认</button>
+                  <button data-avatar-clear type="button" hidden>清除</button>
+                </div>
+              </aside>
             </div>
             <div class="sn-console">
               <div class="sn-console-card">
@@ -1201,6 +1257,12 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         </section>
       </div>
 
+      <dialog class="sn-handicap-dialog sn-avatar-dialog" id="sn-avatar-dialog" aria-labelledby="sn-avatar-dialog-title">
+        <h2 id="sn-avatar-dialog-title">微信扫码授权头像</h2>
+        <img alt="选手位头像授权二维码">
+        <button class="btn btn-secondary" type="button">关闭</button>
+      </dialog>
+
       <dialog class="sn-handicap-dialog" id="handicap-dialog" aria-labelledby="handicap-title">
         <form id="handicap-form">
           <h2 id="handicap-title">让分设置</h2>
@@ -1244,7 +1306,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/auth.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-handicap"></script>
-    <script src="./js/snooker-score.js?v=20261211-score-themes"></script>
+    <script src="./js/snooker-avatars.js?v=20261211-avatar-switch"></script>
+    <script src="./js/snooker-score.js?v=20261211-avatars"></script>
 
 </body>
 </html>

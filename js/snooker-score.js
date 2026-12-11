@@ -9,6 +9,7 @@
   var AUTH_PURPOSE = 'match_ops'
   var flow = window.SnookerFlow
   var SYNC_DEBOUNCE = 800
+  var avatars = window.SnookerAvatars && window.SnookerAvatars.mount(document.getElementById('scoring'))
 
   var state = {
     mode: 2,
@@ -200,7 +201,10 @@
         },
         ...compPayload()
       })
-      if (!state.matchId && res && res.match_id) state.matchId = res.match_id
+      if (!state.matchId && res && res.match_id) {
+        state.matchId = res.match_id
+        if (avatars && state.mode === 2) avatars.setMatch(state.matchId)
+      }
     } catch (e) {
       console.warn('[snooker-score] 进度同步失败', e)
       var now = Date.now()
@@ -328,6 +332,7 @@
   }
 
   function renderAll() {
+    if (avatars) avatars.setMatch(state.mode === 2 ? state.matchId || '' : '')
     renderHead()
     renderPanels()
     if (state.mode === 1) renderM1()
@@ -537,6 +542,7 @@
         players: [state.playerA._id, state.playerB._id],
         frames: frames
       }, compPayload()))
+      if (avatars) avatars.setMatch('')
       var idName = {}
       idName[state.playerA._id] = nameOf('A')
       idName[state.playerB._id] = nameOf('B')
