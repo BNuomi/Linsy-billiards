@@ -239,6 +239,8 @@
   }
 
   function renderPanels() {
+    el('score-head').classList.toggle('is-frames', state.mode === 2)
+    el('sn-tools').classList.toggle('ms-hidden', state.mode !== 2)
     el('undo-btn').classList.toggle('ms-hidden', state.mode !== 1)
     el('panel-m1').classList.toggle('ms-hidden', state.mode !== 1)
     el('panel-m2').classList.toggle('ms-hidden', state.mode !== 2)
@@ -255,7 +257,7 @@
 
   function renderM2() {
     var cur = state.snCur
-    el('sn-frame-label').textContent = '第 ' + (state.snFrames.length + 1) + ' 局 · 点击选手卡切换加分方'
+    el('sn-frame-label').textContent = '第 ' + (state.snFrames.length + 1) + ' 局'
     el('sn-name-a').textContent = nameOf('A')
     el('sn-name-b').textContent = nameOf('B')
     el('sn-pts-a').textContent = cur.sa
@@ -283,8 +285,18 @@
     }).join('')
     el('sn-endframe').disabled = state.readOnly || !flow.hasFrameScore(cur)
     el('sn-undo').disabled = state.readOnly || (!cur.events.length && !state.snFrames.length)
-    el('sn-side-a').classList.toggle('active', cur.active === 'A')
-    el('sn-side-b').classList.toggle('active', cur.active === 'B')
+    ;['A', 'B'].forEach(function (side) {
+      var key = side.toLowerCase()
+      var active = cur.active === side
+      var panel = el('sn-side-' + key)
+      panel.disabled = state.readOnly
+      panel.classList.toggle('active', active)
+      panel.setAttribute('aria-pressed', String(active))
+      el('sn-tip-' + key).textContent = active ? '加分中' : (state.readOnly ? '' : '点击切换')
+    })
+    document.querySelectorAll('.ball-btn, .foul-btn').forEach(function (btn) {
+      btn.disabled = state.readOnly
+    })
     var box = el('sn-events')
     if (!cur.events.length) {
       box.innerHTML = '<div class="eventlog-empty">本局暂无记录</div>'
@@ -667,6 +679,21 @@
     el('finish-btn').addEventListener('click', finish)
   }
 
+  function bindScoreTheme() {
+    var select = el('sn-theme')
+    var key = 'snooker-score-theme'
+    try {
+      if (window.localStorage.getItem(key) === 'christmas') select.value = 'christmas'
+    } catch (_) {
+      // 存储受限时仍可切换当前页面的配色。
+    }
+    document.body.dataset.snookerTheme = select.value
+    select.addEventListener('change', function () {
+      document.body.dataset.snookerTheme = select.value
+      try { window.localStorage.setItem(key, select.value) } catch (_) {}
+    })
+  }
+
   /* ---------- 启动 ---------- */
   function afterAuth() {
     enterApp()
@@ -676,6 +703,7 @@
     })
   }
 
+  bindScoreTheme()
   bindEvents()
   U.fixNav('')
   if (window.AppAuth.read(AUTH_PURPOSE)) {

@@ -751,12 +751,6 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .player-slot .ps-name { font-size: 20px; font-weight: 800; margin-top: calc(var(--spacing) * 2); }
         .player-slot.empty .ps-name { color: var(--muted-foreground); font-weight: 500; font-size: 15px; }
         .mode-card { padding: calc(var(--spacing) * 4); text-align: center; }
-        .sn-status, .sn-breaks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 13px; }
-        .sn-status, .sn-breaks:not(:empty) { margin-bottom: 10px; }
-        .sn-status { flex-direction: column; flex-wrap: nowrap; gap: 5px; white-space: nowrap; margin: 0; }
-        .sn-reds-label select { color: var(--foreground); background: var(--secondary); border: 1px solid var(--border); border-radius: 5px; padding: 2px; }
-        .sn-break { padding: 2px 8px; border-radius: 999px; background: var(--secondary); }
-        .sn-highlight { padding: 2px 8px; border-radius: 999px; background: #fde68a; color: #713f12; font-weight: 700; }
         .mode-card .mc-name { font-weight: 700; font-size: 15px; }
         .mode-card .mc-desc { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
         .chip-row { display: flex; gap: calc(var(--spacing) * 2); flex-wrap: wrap; }
@@ -767,65 +761,247 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .setup-actions { display: flex; justify-content: flex-end; gap: calc(var(--spacing) * 3); }
         .readonly-banner { padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4); border-radius: var(--radius); background: var(--secondary); color: var(--muted-foreground); font-size: 13px; margin-bottom: calc(var(--spacing) * 4); }
 
-        .score-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--spacing) * 4); padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 5); }
-        .score-head .sh-name { font-size: 17px; font-weight: 800; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .score-head .sh-score { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .score-head .sh-meta { font-size: 11px; color: var(--muted-foreground); text-align: center; }
-        .race-banner { padding: 10px calc(var(--spacing) * 4); border-radius: var(--radius); background: var(--secondary); color: var(--primary); font-size: 13px; font-weight: 700; text-align: center; margin-bottom: calc(var(--spacing) * 4); }
+        /* 记分台配色 */
+        body:has(#scoring:not(.ms-hidden)) {
+          --score-board: #00586d;
+          --score-surface: #084c5c;
+          --score-panel: #086478;
+          --score-deep: #073744;
+          --score-accent: #3bf0cf;
+          --score-text: #f1fcff;
+          --score-muted: #b8dfe4;
+          --score-line: rgb(179 233 235 / .24);
+          --score-nav: #073f4d;
+          --score-active-panel: #0b7180;
+          --score-active-glow: rgb(59 240 207 / .07);
+          --score-action: var(--score-accent);
+          --score-action-text: var(--score-deep);
+          background: var(--score-deep);
+          color: var(--score-text);
+        }
+        body[data-snooker-theme="christmas"]:has(#scoring:not(.ms-hidden)) {
+          --score-board: #17483d;
+          --score-surface: #193e34;
+          --score-panel: #28614b;
+          --score-deep: #102d27;
+          --score-accent: #ffdb91;
+          --score-text: #fffcf4;
+          --score-muted: #d4e6d8;
+          --score-line: rgb(223 232 206 / .29);
+          --score-nav: #642638;
+          --score-active-panel: #326e51;
+          --score-active-glow: rgb(255 219 145 / .09);
+          --score-action: #a22f44;
+          --score-action-text: #fff7e7;
+        }
+        body:has(#scoring:not(.ms-hidden)) .ms-wrap {
+          max-width: 1224px;
+          padding: clamp(16px, 3vw, 40px) clamp(12px, 3vw, 32px) 30px;
+        }
+        body:has(#scoring:not(.ms-hidden)) .rk-nav {
+          --sn-bg: var(--score-nav);
+          --sn-fg: var(--score-text);
+          --sn-muted: var(--score-muted);
+          --sn-hover: var(--score-surface);
+          --sn-border: var(--score-line);
+          --sn-primary: var(--score-action);
+          --sn-on-primary: var(--score-action-text);
+        }
+        body:has(#scoring:not(.ms-hidden)) .page-footer {
+          margin-top: 22px;
+          border-color: var(--score-line);
+          --muted-foreground: var(--score-muted);
+        }
+        #scoring {
+          padding: clamp(10px, 2vw, 22px);
+          border: 1px solid var(--score-line);
+          border-radius: 22px;
+          background: var(--score-board);
+          box-shadow: 0 18px 50px rgb(0 28 38 / .3);
+          color-scheme: dark;
+        }
+        #scoring :focus-visible, #handicap-dialog :focus-visible {
+          outline: 2px solid var(--score-accent, var(--ring));
+          outline-offset: 3px;
+        }
+        #scoring button:disabled { opacity: .48; cursor: default; }
+        .score-head {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+          align-items: center;
+          gap: 14px;
+          padding: 10px clamp(12px, 4vw, 42px);
+          min-height: 66px;
+          margin-bottom: 16px;
+          border: 1px solid var(--score-line);
+          border-radius: 14px;
+          background: var(--score-deep);
+        }
+        .sh-team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .sh-team--b { flex-direction: row-reverse; }
+        .sh-name, .sh-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sh-name { font-size: 15px; font-weight: 700; }
+        .sh-score { color: var(--score-accent); font-size: clamp(24px, 4vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+        .sh-label, .sh-meta { color: var(--score-muted); font-size: 12px; }
+        .sh-context { text-align: center; min-width: 0; }
+        .sn-frame-label { font-weight: 750; font-size: 17px; white-space: nowrap; }
+        .sh-meta { margin-top: 3px; }
+        .score-head.is-frames .sh-name, .score-head:not(.is-frames) .sh-label,
+        .score-head:not(.is-frames) .sn-frame-label { display: none; }
+        .race-banner {
+          padding: 9px 12px;
+          border: 1px solid var(--score-accent);
+          border-radius: 10px;
+          color: var(--score-accent);
+          text-align: center;
+          font-size: 14px;
+          font-weight: 650;
+          margin-bottom: 12px;
+        }
 
-        /* 模式一：翻局面板 */
-        .flip-panels { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--spacing) * 4); }
-        .flip-panel { padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4); text-align: center; cursor: pointer; user-select: none; transition: transform .12s ease, border-color .18s ease; }
-        .flip-panel:active { transform: scale(.98); }
-        .flip-panel:hover { border-color: var(--primary); }
-        .flip-panel .fp-name { font-size: 16px; font-weight: 700; }
-        .flip-panel .fp-score { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: calc(var(--spacing) * 2) 0; }
-        .flip-panel .fp-tip { font-size: 12px; color: var(--muted-foreground); }
+        /* 简易翻局 */
+        .flip-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .flip-panel { padding: 28px 12px; text-align: center; cursor: pointer; user-select: none; border: 1px solid var(--score-line); border-radius: 16px; background: var(--score-panel); }
+        .flip-panel:hover { border-color: var(--score-accent); }
+        .fp-name { font-size: 16px; font-weight: 700; }
+        .fp-score { font-size: clamp(40px, 8vw, 88px); font-weight: 800; font-variant-numeric: tabular-nums; }
+        .fp-tip { font-size: 12px; color: var(--score-muted); }
 
-        /* 模式二：比分 */
-        .sn-cur { padding: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 4); }
         .sn-setup-handicap { margin-top: 10px; }
-        .sn-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-        .sn-frame-head .sn-frame-label { margin: 0; }
-        .sn-handicap-slot { display: flex; align-items: center; min-height: 23px; font-size: 12px; }
+        .sn-cur-head {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) clamp(76px, 13vw, 134px) minmax(0, 1fr);
+          align-items: stretch;
+          gap: clamp(7px, 1.6vw, 18px);
+          margin-bottom: 14px;
+        }
+        .sn-side {
+          position: relative;
+          display: grid;
+          grid-template-rows: auto auto 1fr auto;
+          justify-items: center;
+          align-items: center;
+          min-width: 0;
+          min-height: clamp(156px, 23vw, 280px);
+          padding: clamp(9px, 2vw, 24px);
+          border: 2px solid var(--score-line);
+          border-radius: 18px;
+          background: linear-gradient(155deg, var(--score-panel), var(--score-surface));
+          color: var(--score-text);
+          text-align: center;
+          font-family: inherit;
+          cursor: pointer;
+          transition: border-color .15s ease, background-color .15s ease;
+        }
+        .sn-side.active {
+          border-color: var(--score-accent);
+          background: linear-gradient(155deg, var(--score-active-panel), var(--score-surface));
+          box-shadow: inset 0 0 28px var(--score-active-glow);
+        }
+        .sn-side:not(:disabled):hover { border-color: var(--score-accent); }
+        #scoring .sn-side:disabled { opacity: 1; }
+        .sn-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(15px, 2.3vw, 27px); font-weight: 750; }
+        .sn-pts { font-size: clamp(40px, 10vw, 136px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .98; overflow-wrap: anywhere; max-width: 100%; }
+        .sn-tip { font-size: 12px; color: var(--score-muted); min-height: 20px; margin-top: 10px; font-weight: 650; }
+        .sn-side.active .sn-tip { color: var(--score-accent); }
+        .sn-handicap-slot { width: 100%; display: flex; align-items: center; min-height: 23px; font-size: 12px; }
         .sn-handicap-slot--a { justify-content: flex-end; }
-        .sn-handicap-dialog { width: min(320px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); }
+
+        .sn-status { display: flex; flex-direction: column; min-width: 0; justify-content: center; gap: 9px; text-align: center; }
+        .sn-metrics { overflow: hidden; margin: 0; border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); }
+        .sn-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; }
+        .sn-metric + .sn-metric { border-top: 1px solid var(--score-line); }
+        .sn-metric dt { color: var(--score-muted); font-size: 12px; white-space: nowrap; }
+        .sn-metric dd { max-width: 100%; margin: 0; font-size: clamp(20px, 3vw, 35px); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .sn-reds-label { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--score-muted); font-size: 12px; white-space: nowrap; }
+        .sn-reds-label select { color: var(--score-text); background: var(--score-deep); border: 1px solid var(--score-line); border-radius: 6px; min-height: 29px; padding: 2px; font: inherit; }
+        .sn-breaks { display: flex; flex-wrap: wrap; gap: 5px; }
+        .sn-breaks:not(:empty) { margin-bottom: 9px; }
+        .sn-break, .sn-highlight { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; }
+        .sn-break { background: var(--score-panel); color: var(--score-text); }
+        .sn-highlight { background: var(--score-accent); color: var(--score-deep); font-weight: 750; }
+        .sn-highlight[hidden] { display: none; }
+        .sn-status .sn-highlight { align-self: center; }
+
+        .sn-console { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; }
+        .sn-console-card { min-width: 0; padding: clamp(10px, 2vw, 17px); border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); }
+        .sn-console-title { margin: 0 0 10px; color: var(--score-muted); font-size: 13px; font-weight: 700; }
+        .ball-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+        .ball-btn {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          min-width: 0;
+          min-height: 60px;
+          padding: 6px 2px;
+          border: 1px solid var(--score-line);
+          border-radius: 9px;
+          background: var(--score-deep);
+          color: var(--score-text);
+          font-family: inherit;
+          cursor: pointer;
+        }
+        .ball-btn:not(:disabled):hover { border-color: var(--score-accent); background: var(--score-panel); }
+        .ball-btn .bb-dot, .ev-dot { border-radius: 50%; box-shadow: inset 0 1px 2px rgb(255 255 255 / .28); outline: 1px solid rgb(255 255 255 / .26); }
+        .ball-btn .bb-dot { width: 19px; height: 19px; }
+        .ball-btn .bb-pts { font-size: 13px; font-weight: 700; white-space: nowrap; }
+        .ball-btn--white .bb-dot { display: grid; place-content: center; width: 24px; height: 24px; background: #fff; color: #b02734; font-size: 11px; font-weight: 850; }
+        .foul-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
+        .foul-row .fl-label { margin-right: 3px; font-size: 11px; color: var(--score-muted); }
+        .foul-row .foul-btn { padding: 3px 8px; min-height: 30px; border: 1px solid var(--score-line); border-radius: 8px; background: var(--score-deep); color: #ffd4d6; font: inherit; font-size: 12px; cursor: pointer; }
+        .foul-row .foul-btn:not(:disabled):hover { border-color: #ffd4d6; }
+
+        #sn-events { max-height: 143px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+        .ev-row { display: inline-flex; margin: 0 5px 5px 0; font-size: 12px; }
+        .ev-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; background: var(--score-deep); }
+        .ev-dot { width: 10px; height: 10px; }
+        .ev-foul { color: #ffd4d6; font-weight: 700; }
+        .eventlog-empty { color: var(--score-muted); font-size: 13px; padding: 6px 0; }
+        .sn-frames:empty { display: none; }
+        .sn-frames { margin-top: 12px; }
+        .sn-frames .fr { padding: 7px 0; border-bottom: 1px solid var(--score-line); color: var(--score-muted); font-size: 13px; }
+        .sn-frames .fr .sn-breaks { margin: 5px 0 0; }
+
+        .score-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+        .sn-display-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+        .sn-theme { display: flex; align-items: center; gap: 6px; color: var(--score-muted); font-size: 13px; white-space: nowrap; }
+        .sn-theme select {
+          box-sizing: border-box; min-height: 40px; padding: 0 6px;
+          border: 1px solid var(--score-line); border-radius: 9px; background: var(--score-deep);
+          color: var(--score-text); font: inherit;
+        }
+        .sn-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+        #scoring .score-actions :is(button, .chip) {
+          display: inline-flex; align-items: center; justify-content: center;
+          min-height: 40px; padding: 0 13px; border: 1px solid var(--score-line); border-radius: 9px;
+          background: var(--score-deep); color: var(--score-text); font-size: 13px; font-weight: 700;
+        }
+        #scoring .score-actions :is(button, .chip):not(:disabled):hover { border-color: var(--score-accent); }
+        #scoring .score-actions #sn-endframe { background: var(--score-action); border-color: var(--score-line); color: var(--score-action-text); }
+        .sn-handicap-dialog { width: min(320px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--score-line, var(--border)); border-radius: var(--radius); background: var(--score-surface, var(--card)); color: var(--score-text, var(--foreground)); }
         .sn-handicap-dialog::backdrop { background: rgba(0,0,0,.45); }
         .sn-handicap-dialog form { display: grid; gap: 12px; }
         .sn-handicap-dialog h2 { margin: 0; font-size: 18px; }
         .sn-handicap-dialog label { display: grid; gap: 4px; }
         .sn-handicap-actions { display: flex; justify-content: flex-end; gap: 8px; }
-        .sn-cur-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
-        .sn-side { text-align: center; cursor: pointer; padding: calc(var(--spacing) * 3); border-radius: var(--radius); border: 2px solid transparent; transition: border-color .15s ease; }
-        .sn-side.active { border-color: var(--primary); }
-        .sn-side .sn-name { font-size: 15px; font-weight: 700; }
-        .sn-side .sn-pts { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .sn-side .sn-tip { font-size: 11px; color: var(--muted-foreground); }
-        .sn-frame-label { text-align: center; font-size: 12px; color: var(--muted-foreground); margin-bottom: calc(var(--spacing) * 3); }
-        .ball-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
-        .ball-btn { aspect-ratio: 1; width: min(100%, 78px); border: none; border-radius: calc(var(--radius) * .7); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.15); transition: transform .12s ease; padding: 4px; }
-        .ball-btn.ball-btn--white { background: #fff; color: #bb1d25; border: 1px solid #d6d9df; }
-        .ball-btn--white .bb-pts { color: inherit; }
-        .ball-btn:hover { transform: scale(1.05); }
-        .ball-btn .bb-dot { width: 38%; aspect-ratio: 1; border-radius: 999px; box-shadow: inset 0 -2px 4px rgba(0,0,0,.3); }
-        .ball-btn .bb-pts { font-size: 14px; font-weight: 800; color: var(--foreground); }
-        .foul-row { display: flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 2); flex-wrap: wrap; margin-bottom: calc(var(--spacing) * 4); }
-        .foul-row .fl-label { font-size: 13px; color: var(--muted-foreground); font-weight: 600; }
-        .foul-row .foul-btn { height: 34px; padding: 0 calc(var(--spacing) * 3.5); border-radius: 999px; border: 1px solid var(--state-error); background: var(--card); color: var(--state-error); font-size: 13px; font-weight: 700; cursor: pointer; }
-        .foul-row .foul-btn:hover { background: var(--state-error); color: #fff; }
-        .sn-tools { display: flex; justify-content: center; gap: calc(var(--spacing) * 3); flex-wrap: wrap; }
-
-        .eventlog { padding: calc(var(--spacing) * 4); }
-        .eventlog .ev-row { display: inline-flex; align-items: center; gap: 4px; margin: 0 6px 6px 0; font-size: 12px; }
-        .eventlog .ev-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--secondary); }
-        .eventlog .ev-dot { width: 10px; height: 10px; border-radius: 999px; }
-        .eventlog .ev-foul { color: var(--state-error); font-weight: 700; }
-        .eventlog-empty { color: var(--muted-foreground); font-size: 12px; text-align: center; padding: calc(var(--spacing) * 2) 0; }
-
-        .sn-frames { margin-top: calc(var(--spacing) * 4); font-size: 12px; color: var(--muted-foreground); }
-        .sn-frames .fr { padding: 4px 0; border-bottom: 1px dashed var(--border); }
-
-        .score-actions { display: flex; gap: calc(var(--spacing) * 3); justify-content: space-between; margin-top: calc(var(--spacing) * 5); }
+        @media (max-width: 640px) {
+          #scoring { border-radius: 14px; }
+          .score-head { gap: 7px; min-height: 58px; margin-bottom: 10px; }
+          .sh-team { gap: 5px; }
+          .sh-label { font-size: 10px; }
+          .sn-frame-label { font-size: 15px; }
+          .sn-side { border-radius: 12px; }
+          .sn-metrics { border-radius: 10px; }
+          .sn-metric { padding: 7px 3px; }
+          .sn-console { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+          .score-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+          .sn-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .sn-display-tools { margin-left: 0; justify-content: space-between; }
+          .sn-display-tools #finish-btn { flex: 1; }
+          #scoring .score-actions :is(button, .chip) { padding: 0 6px; }
+        }
 
         .picker-mask { position: fixed; inset: 0; z-index: 9998; background: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; padding: 20px; }
         .picker-card { width: 400px; max-width: 100%; max-height: 76vh; display: flex; flex-direction: column; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); overflow: hidden; }
@@ -846,10 +1022,6 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .footer-links a { color: var(--muted-foreground); text-decoration: none; font-size: 13px; }
         .footer-links a:hover { color: var(--foreground); }
         .footer-bottom { color: var(--muted-foreground); font-size: 12px; }
-        @media (max-width: 640px) {
-          .score-head .sh-score { font-size: 26px; }
-          .flip-panel .fp-score { font-size: 40px; }
-        }
       </style>
 
       <!-- Top Navigation Bar -->
@@ -920,25 +1092,32 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
         <!-- 第 2 步：记分 -->
         <section id="scoring" class="ms-hidden">
-          <div class="ms-card score-head">
-            <div><div class="sh-name" id="sh-name-a">选手A</div></div>
-            <div>
-              <div class="sh-score"><span id="sh-score-a">0</span> : <span id="sh-score-b">0</span></div>
+          <header class="score-head" id="score-head" aria-label="对局局分">
+            <div class="sh-team">
+              <span class="sh-name" id="sh-name-a">选手A</span>
+              <span class="sh-label" aria-hidden="true">局分</span>
+              <span class="sh-score" id="sh-score-a" aria-label="选手 A 局分">0</span>
+            </div>
+            <div class="sh-context">
+              <div class="sn-frame-label" id="sn-frame-label">第 1 局</div>
               <div class="sh-meta" id="sh-meta">抢 5 · 15 红</div>
             </div>
-            <div><div class="sh-name" id="sh-name-b">选手B</div></div>
-          </div>
+            <div class="sh-team sh-team--b">
+              <span class="sh-name" id="sh-name-b">选手B</span>
+              <span class="sh-score" id="sh-score-b" aria-label="选手 B 局分">0</span>
+            </div>
+          </header>
           <div id="race-banner" class="race-banner ms-hidden"></div>
 
           <!-- 模式一 -->
           <div id="panel-m1" class="ms-hidden">
             <div class="flip-panels">
-              <div class="ms-card flip-panel" id="flip-a" role="button" tabindex="0">
+              <div class="flip-panel" id="flip-a" role="button" tabindex="0">
                 <div class="fp-name" id="flip-name-a">选手A</div>
                 <div class="fp-score" id="flip-score-a">0</div>
                 <div class="fp-tip">点击记一局胜</div>
               </div>
-              <div class="ms-card flip-panel" id="flip-b" role="button" tabindex="0">
+              <div class="flip-panel" id="flip-b" role="button" tabindex="0">
                 <div class="fp-name" id="flip-name-b">选手B</div>
                 <div class="fp-score" id="flip-score-b">0</div>
                 <div class="fp-tip">点击记一局胜</div>
@@ -948,64 +1127,76 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
           <!-- 模式二 -->
           <div id="panel-m2" class="ms-hidden">
-            <div class="ms-card sn-cur">
-              <div class="sn-frame-head">
-                <div class="sn-frame-label" id="sn-frame-label">第 1 局 · 点击选手卡切换加分方</div>
-                <button class="chip" id="sn-handicap" type="button">让分设置</button>
+            <div class="sn-cur-head">
+              <button class="sn-side active" id="sn-side-a" type="button" aria-pressed="true">
+                <span class="sn-name" id="sn-name-a">选手A</span>
+                <span class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></span>
+                <span class="sn-pts" id="sn-pts-a">0</span>
+                <span class="sn-tip" id="sn-tip-a">加分中</span>
+              </button>
+              <div class="sn-status">
+                <dl class="sn-metrics">
+                  <div class="sn-metric"><dt>剩余分</dt><dd id="sn-remaining">147</dd></div>
+                  <div class="sn-metric"><dt>分差</dt><dd id="sn-gap">0</dd></div>
+                </dl>
+                <strong class="sn-highlight ms-hidden" id="sn-over">超分</strong>
+                <label class="sn-reds-label">余红 <select id="sn-reds" aria-label="调整剩余红球"></select></label>
               </div>
-              <div class="sn-cur-head">
-                <div class="sn-side active" id="sn-side-a" role="button" tabindex="0">
-                  <div class="sn-name" id="sn-name-a">选手A</div>
-                  <div class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></div>
-                  <div class="sn-pts" id="sn-pts-a">0</div>
-                  <div class="sn-tip">加分中</div>
+              <button class="sn-side" id="sn-side-b" type="button" aria-pressed="false">
+                <span class="sn-name" id="sn-name-b">选手B</span>
+                <span class="sn-handicap-slot"><span class="sn-highlight" id="sn-handicap-b" hidden></span></span>
+                <span class="sn-pts" id="sn-pts-b">0</span>
+                <span class="sn-tip" id="sn-tip-b">点击切换</span>
+              </button>
+            </div>
+            <div class="sn-console">
+              <div class="sn-console-card">
+                <h2 class="sn-console-title">进球与犯规</h2>
+                <div class="ball-btns" id="ball-btns">
+                  <button class="ball-btn" data-pts="1" type="button"><span class="bb-dot" style="background:#e53935;"></span><span class="bb-pts">红 1</span></button>
+                  <button class="ball-btn" data-pts="2" type="button"><span class="bb-dot" style="background:#f5c518;"></span><span class="bb-pts">黄 2</span></button>
+                  <button class="ball-btn" data-pts="3" type="button"><span class="bb-dot" style="background:#43a047;"></span><span class="bb-pts">绿 3</span></button>
+                  <button class="ball-btn" data-pts="4" type="button"><span class="bb-dot" style="background:#8d3028;"></span><span class="bb-pts">咖 4</span></button>
+                  <button class="ball-btn" data-pts="5" type="button"><span class="bb-dot" style="background:#2962ff;"></span><span class="bb-pts">蓝 5</span></button>
+                  <button class="ball-btn" data-pts="6" type="button"><span class="bb-dot" style="background:#f48fb1;"></span><span class="bb-pts">粉 6</span></button>
+                  <button class="ball-btn" data-pts="7" type="button"><span class="bb-dot" style="background:#212121;"></span><span class="bb-pts">黑 7</span></button>
+                  <button class="ball-btn foul-btn ball-btn--white" data-pts="4" aria-label="犯规，给对手加 4 分" type="button">
+                    <span class="bb-dot">+4</span><span class="bb-pts">快捷犯规</span>
+                  </button>
                 </div>
-                <div class="sn-status">
-                  <span>分差 <b id="sn-gap">0</b></span>
-                  <span>剩余 <b id="sn-remaining">147</b></span>
-                  <strong class="sn-highlight ms-hidden" id="sn-over">超分</strong>
-                  <label class="sn-reds-label">余红 <select id="sn-reds" aria-label="调整剩余红球"></select></label>
-                </div>
-                <div class="sn-side" id="sn-side-b" role="button" tabindex="0">
-                  <div class="sn-name" id="sn-name-b">选手B</div>
-                  <div class="sn-handicap-slot sn-handicap-slot--b"><span class="sn-highlight" id="sn-handicap-b" hidden></span></div>
-                  <div class="sn-pts" id="sn-pts-b">0</div>
-                  <div class="sn-tip">加分中</div>
+                <div class="foul-row" aria-label="犯规罚分">
+                  <span class="fl-label">罚分给对手</span>
+                  <button class="foul-btn" data-pts="4" type="button">+4</button>
+                  <button class="foul-btn" data-pts="5" type="button">+5</button>
+                  <button class="foul-btn" data-pts="6" type="button">+6</button>
+                  <button class="foul-btn" data-pts="7" type="button">+7</button>
                 </div>
               </div>
-              <div class="sn-breaks" id="sn-breaks"></div>
-              <div class="ball-btns" id="ball-btns">
-                <button class="ball-btn" data-pts="1" type="button"><span class="bb-dot" style="background:#e53935;"></span><span class="bb-pts">红 1</span></button>
-                <button class="ball-btn" data-pts="2" type="button"><span class="bb-dot" style="background:#f5c518;"></span><span class="bb-pts">黄 2</span></button>
-                <button class="ball-btn" data-pts="3" type="button"><span class="bb-dot" style="background:#43a047;"></span><span class="bb-pts">绿 3</span></button>
-                <button class="ball-btn" data-pts="4" type="button"><span class="bb-dot" style="background:#8d3028;"></span><span class="bb-pts">咖 4</span></button>
-                <button class="ball-btn" data-pts="5" type="button"><span class="bb-dot" style="background:#2962ff;"></span><span class="bb-pts">蓝 5</span></button>
-                <button class="ball-btn" data-pts="6" type="button"><span class="bb-dot" style="background:#f48fb1;"></span><span class="bb-pts">粉 6</span></button>
-                <button class="ball-btn" data-pts="7" type="button"><span class="bb-dot" style="background:#212121;"></span><span class="bb-pts">黑 7</span></button>
-                <button class="ball-btn foul-btn ball-btn--white" data-pts="4" aria-label="犯规，给对手加 4 分" type="button"><span class="bb-pts">+4</span><span>犯规</span></button>
-              </div>
-              <div class="ms-card eventlog">
-                <div class="ms-sec-title">本局流水</div>
+              <div class="sn-console-card eventlog">
+                <h2 class="sn-console-title">本局流水</h2>
+                <div class="sn-breaks" id="sn-breaks"></div>
                 <div id="sn-events"><div class="eventlog-empty">本局暂无记录</div></div>
-              </div>
-              <div class="foul-row">
-                <span class="fl-label">犯规罚分（记给对手）：</span>
-                <button class="foul-btn" data-pts="4" type="button">罚 4</button>
-                <button class="foul-btn" data-pts="5" type="button">罚 5</button>
-                <button class="foul-btn" data-pts="6" type="button">罚 6</button>
-                <button class="foul-btn" data-pts="7" type="button">罚 7</button>
-              </div>
-              <div class="sn-tools">
-                <button class="chip" id="sn-undo" type="button">撤销上一步</button>
-                <button class="chip active" id="sn-endframe" type="button">结束本局</button>
               </div>
             </div>
             <div class="sn-frames" id="sn-frames"></div>
           </div>
 
           <div class="score-actions">
+            <div class="sn-tools" id="sn-tools">
+              <button class="chip" id="sn-handicap" type="button">让分设置</button>
+              <button class="chip" id="sn-undo" type="button">撤销上一步</button>
+              <button class="chip" id="sn-endframe" type="button">结束本局</button>
+            </div>
             <button class="btn btn-secondary" id="undo-btn" type="button">撤销</button>
-            <button class="btn btn-primary" id="finish-btn" type="button">结束对局</button>
+            <div class="sn-display-tools">
+              <label class="sn-theme">配色
+                <select id="sn-theme">
+                  <option value="teal">深青大屏</option>
+                  <option value="christmas">圣诞主题</option>
+                </select>
+              </label>
+              <button class="btn btn-primary" id="finish-btn" type="button">结束对局</button>
+            </div>
           </div>
         </section>
       </div>
@@ -1053,7 +1244,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/auth.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-handicap"></script>
-    <script src="./js/snooker-score.js?v=20261211-handicap"></script>
+    <script src="./js/snooker-score.js?v=20261211-score-themes"></script>
 
 </body>
 </html>
