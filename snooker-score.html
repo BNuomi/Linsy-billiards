@@ -1001,6 +1001,41 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           #scoring .score-actions :is(button, .chip) { padding: 0 6px; }
         }
 
+        @media (orientation: portrait) and (min-width: 600px) {
+          body.snooker-scoring .ms-wrap { max-width: none; padding: 2vh 3vw; }
+          #scoring { box-sizing: border-box; min-height: 70vh; padding: 2vw; }
+          .score-head { min-height: 8vh; padding: 12px 3vw; margin-bottom: 2vh; }
+          .sh-score { font-size: 52px; font-size: clamp(38px, 5vw, 78px); }
+          .sn-frame-label { font-size: 28px; }
+          .sh-label, .sh-meta, .race-banner { font-size: 18px; }
+          .sn-cur-head {
+            grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr);
+            grid-template-areas: "avatar-a metrics avatar-b" "player-a metrics player-b";
+            gap: 1.5vw;
+            margin-bottom: 2vh;
+          }
+          .sn-avatar { align-self: start; padding-top: 0; font-size: 16px; }
+          .sn-avatar-visual { width: 17vh; max-width: 75%; }
+          .sn-avatar button { min-height: 38px; padding: 6px 10px; }
+          .sn-side { min-height: 19vh; padding: 2vw; }
+          .sn-name { font-size: 30px; font-size: clamp(24px, 3.4vw, 48px); }
+          .sn-pts { font-size: 100px; font-size: clamp(72px, 12vw, 180px); }
+          .sn-tip, .sn-handicap-slot, .sn-metric dt, .sn-reds-label { font-size: 18px; }
+          .sn-metric { padding: 16px 4px; }
+          .sn-metric dd { font-size: 38px; }
+          .sn-console { gap: 1.5vw; }
+          .sn-console-card { padding: 1.5vw; }
+          .sn-console-title { font-size: 20px; }
+          .ball-btn { min-height: 5.5vh; }
+          .ball-btn .bb-dot { width: 30px; height: 30px; }
+          .ball-btn .bb-pts, .foul-row .fl-label, .foul-row .foul-btn { font-size: 18px; }
+          .foul-row .foul-btn { min-height: 42px; }
+          #sn-events { max-height: 16vh; }
+          .ev-row, .eventlog-empty, .sn-frames .fr { font-size: 17px; }
+          #scoring .score-actions button { min-height: 50px; font-size: 18px; }
+          .sn-theme { font-size: 17px; }
+        }
+
         .picker-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9998; background: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; padding: 20px; }
         .picker-card { width: 400px; max-width: 100%; max-height: 76vh; display: flex; flex-direction: column; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); overflow: hidden; }
         .picker-head { padding: calc(var(--spacing) * 4); border-bottom: 1px solid var(--border); }
@@ -1275,8 +1310,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/auth.js?v=20261216a"></script>
     <script src="./js/snooker-flow.js?v=20261211-handicap"></script>
     <script src="./js/snooker-dialog.js?v=20261216a"></script>
-    <script src="./js/snooker-avatars.js?v=20261216a"></script>
-    <script src="./js/snooker-score.js?v=20261216a"></script>
+    <script src="./js/snooker-avatars.js?v=20261216b"></script>
+    <script src="./js/snooker-score.js?v=20261216b"></script>
 
 </body>
 </html>

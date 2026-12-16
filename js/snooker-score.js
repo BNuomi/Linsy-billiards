@@ -31,6 +31,14 @@
     snCur: { sa: 0, sb: 0, active: 'A', events: [] },
     submitting: false
   }
+  function updateAvatars() {
+    if (!avatars) return
+    avatars.setMatch(state.mode === 2 ? state.matchId || '' : '', {
+      A: state.playerA && state.playerA.avatar,
+      B: state.playerB && state.playerB.avatar
+    })
+  }
+
   var members = []
   var syncTimer = null
   var syncInFlight = false
@@ -121,7 +129,7 @@
               var created = await window.AppAuth.callAuthed(AUTH_PURPOSE, 'createMember', { name: kwRaw })
               var m = created && created.data ? created.data : created
               members.push(m)
-              onDone({ _id: m._id, name: m.name })
+              onDone({ _id: m._id, name: m.name, avatar: m.avatar })
               close()
             } catch (e) {
               U.toast('创建临时选手失败：' + (e.message || e), 'error')
@@ -130,7 +138,7 @@
           }
           var id = item.getAttribute('data-id')
           var m = members.filter(function (x) { return x._id === id })[0]
-          if (m) { onDone({ _id: m._id, name: m.name }); close() }
+          if (m) { onDone({ _id: m._id, name: m.name, avatar: m.avatar }); close() }
         })
       })
     }
@@ -204,7 +212,7 @@
       }, compPayload()))
       if (!state.matchId && res && res.match_id) {
         state.matchId = res.match_id
-        if (avatars && state.mode === 2) avatars.setMatch(state.matchId)
+        updateAvatars()
       }
     } catch (e) {
       console.warn('[snooker-score] 进度同步失败', e)
@@ -333,7 +341,7 @@
   }
 
   function renderAll() {
-    if (avatars) avatars.setMatch(state.mode === 2 ? state.matchId || '' : '')
+    updateAvatars()
     document.body.classList.toggle('snooker-scoring', !el('scoring').classList.contains('ms-hidden'))
     renderHead()
     renderPanels()
@@ -584,8 +592,8 @@
       var m = d.match
       var mm = d.members || {}
       var ids = m.players || []
-      state.playerA = mm[ids[0]] ? { _id: ids[0], name: mm[ids[0]].name } : null
-      state.playerB = mm[ids[1]] ? { _id: ids[1], name: mm[ids[1]].name } : null
+      state.playerA = mm[ids[0]] ? { _id: ids[0], name: mm[ids[0]].name, avatar: mm[ids[0]].avatar } : null
+      state.playerB = mm[ids[1]] ? { _id: ids[1], name: mm[ids[1]].name, avatar: mm[ids[1]].avatar } : null
       if (!state.playerA || !state.playerB) throw new Error('对局选手信息缺失')
       state.matchId = m._id
       state.mode = m.mode || 1

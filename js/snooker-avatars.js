@@ -33,7 +33,10 @@ window.SnookerAvatars = (function () {
           if (seat.fallback) manage(seat, 'open')
           else displayDefault(seat)
         }
-        if (event.target === seat.open) manage(seat, 'open')
+        if (event.target === seat.open) {
+          if (seat.boardError) poll()
+          else manage(seat, 'open')
+        }
         if (event.target === seat.clear) manage(seat, 'clear')
         if (event.target === seat.approve) manage(seat, 'approve')
         if (event.target === seat.zoom && seat.qr && Date.now() < seat.expires) {
@@ -74,6 +77,8 @@ window.SnookerAvatars = (function () {
         showImage(seat, seat.qr, '微信扫码授权 ' + seat.side + ' 位头像', 'qr')
       } else if (fallback && seat.fallbackUrl) {
         showImage(seat, seat.fallbackUrl, seat.side + ' 位默认卡通头像', 'fallback')
+      } else if (!seat.receivedStatus && seat.profileUrl) {
+        showImage(seat, seat.profileUrl, seat.side + ' 位选手头像', 'portrait')
       } else {
         showImage(seat)
       }
@@ -85,8 +90,8 @@ window.SnookerAvatars = (function () {
         seat.status === 'review' ? '待大屏确认' : seat.status === 'approved' && seat.url ? '' :
         waiting ? '微信扫码 · 点击切换卡通' : fallback ? (seat.fallbackUrl ? '点击刷新二维码' : '正在加载卡通头像…') :
         portrait ? '头像无法加载' : !matchId ? '建局后可扫码' : editable ? '等待头像' : '暂无头像')
-      seat.open.hidden = !editable || portrait || waiting || (fallback && !!seat.fallbackUrl) || !matchId
-      seat.open.textContent = fallback || seat.status === 'expired' || seat.error ? '重新生成' : '生成二维码'
+      seat.open.hidden = !matchId || (!seat.boardError && (!editable || portrait || waiting || (fallback && !!seat.fallbackUrl)))
+      seat.open.textContent = seat.boardError ? '重试加载' : fallback || seat.status === 'expired' || seat.error ? '重新生成' : '生成二维码'
       seat.clear.hidden = !editable || (!portrait && !waiting)
       seat.clear.textContent = seat.status === 'review' ? '拒绝' : waiting ? '换码' : '清除'
       seat.approve.hidden = !editable || seat.status !== 'review' || !seat.url
@@ -142,6 +147,7 @@ window.SnookerAvatars = (function () {
         if (action === 'open') {
           stopDefault(seat)
           seat.status = 'pending'
+          if (!result || !result.image_base64 || result.expire_at <= Date.now()) throw new Error('未收到有效头像二维码，请重试')
           seat.qr = 'data:' + (result.image_mime === 'image/jpeg' ? 'image/jpeg' : 'image/png') + ';base64,' + result.image_base64
           seat.expires = result.expire_at
           seat.revision = result.revision
@@ -181,10 +187,14 @@ window.SnookerAvatars = (function () {
         })
         var result = await call({ action: 'board', known: known })
         if (current !== request) return
+        if (!result || !Array.isArray(result.seats)) throw new Error('头像服务未返回有效数据')
         editable = result.editable
         result.seats.forEach(function (remote) {
           var seat = seats.find(function (item) { return item.side === remote.side })
           if (seat.busy || seat.sequence !== sequence[seat.side]) return
+          if (seat.boardError) seat.error = ''
+          seat.boardError = false
+          seat.receivedStatus = true
           if (seat.revision !== remote.revision) {
             seat.url = ''
             seat.qr = ''
@@ -221,7 +231,8 @@ window.SnookerAvatars = (function () {
         }
         seats.forEach(function (seat) {
           if (!seat.url && !seat.qr) {
-            seat.error = '头像暂不可用'
+            seat.boardError = true
+            seat.error = error.code === 500 ? '头像服务异常，请重试' : '头像加载失败，请重试'
             paint(seat)
           }
         })
@@ -229,7 +240,7 @@ window.SnookerAvatars = (function () {
       if (current === request) timer = setTimeout(poll, 3000)
     }
 
-    function setMatch(next) {
+    function setMatch(next, profiles) {
       if (matchId === next) return
       matchId = next
       request++
@@ -239,6 +250,10 @@ window.SnookerAvatars = (function () {
         clearTimeout(seat.expiryTimer)
         stopDefault(seat)
         seat.fallbackFile = ''
+        var picture = profiles && profiles[seat.side]
+        seat.profileUrl = typeof picture === 'string' && /^https:\/\//i.test(picture) ? picture : ''
+        seat.receivedStatus = false
+        seat.boardError = false
         Object.assign(seat, { url: '', qr: '', revision: '', status: 'empty', error: '', autoOpen: false, busy: false })
         paint(seat)
       })
