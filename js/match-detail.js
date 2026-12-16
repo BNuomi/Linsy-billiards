@@ -318,6 +318,17 @@
     var match = data.match || {}
     var members = data.members || {}
     state.lastStatus = match.status || ''
+    if (match.game_type === 'snooker') {
+      var theme = 'teal'
+      try {
+        if (window.localStorage.getItem('snooker-score-theme') === 'christmas') theme = 'christmas'
+      } catch (_) {}
+      document.body.dataset.snookerTheme = theme
+      document.body.dataset.matchGame = 'snooker'
+    } else {
+      document.body.removeAttribute('data-match-game')
+    }
+
 
     // 头部
     var typeLabel = GAME_TYPE_LABEL[match.game_type] || match.game_type || '对战'

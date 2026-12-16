@@ -1,0 +1,46 @@
+/* 记分台配色 */
+body.snooker-scoring,
+body[data-match-game="snooker"] {
+  --score-board: #00586d;
+  --score-surface: #084c5c;
+  --score-panel: #086478;
+  --score-deep: #073744;
+  --score-accent: #3bf0cf;
+  --score-text: #f1fcff;
+  --score-muted: #b8dfe4;
+  --score-line: rgb(179 233 235 / .24);
+  --score-nav: #073f4d;
+  --score-active-panel: #0b7180;
+  --score-active-glow: rgb(59 240 207 / .07);
+  --score-action: var(--score-accent);
+  --score-action-text: var(--score-deep);
+  background: var(--score-deep);
+  color: var(--score-text);
+}
+body.snooker-scoring[data-snooker-theme="christmas"],
+body[data-match-game="snooker"][data-snooker-theme="christmas"] {
+  --score-board: #17483d;
+  --score-surface: #193e34;
+  --score-panel: #28614b;
+  --score-deep: #102d27;
+  --score-accent: #ffdb91;
+  --score-text: #fffcf4;
+  --score-muted: #d4e6d8;
+  --score-line: rgb(223 232 206 / .29);
+  --score-nav: #642638;
+  --score-active-panel: #326e51;
+  --score-active-glow: rgb(255 219 145 / .09);
+  --score-action: #a22f44;
+  --score-action-text: #fff7e7;
+}
+
+body.snooker-scoring .rk-nav,
+body[data-match-game="snooker"] .rk-nav {
+  --sn-bg: var(--score-nav);
+  --sn-fg: var(--score-text);
+  --sn-muted: var(--score-muted);
+  --sn-hover: var(--score-surface);
+  --sn-border: var(--score-line);
+  --sn-primary: var(--score-action);
+  --sn-on-primary: var(--score-action-text);
+}

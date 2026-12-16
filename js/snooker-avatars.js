@@ -5,8 +5,9 @@ window.SnookerAvatars = (function () {
     var request = 0
     var timer
     var dialog = document.getElementById('sn-avatar-dialog')
+    var modal = window.SnookerDialog.bind(dialog)
     var zoomed
-    dialog.querySelector('button').addEventListener('click', function () { dialog.close() })
+    dialog.querySelector('button').addEventListener('click', function () { modal.close() })
     dialog.addEventListener('close', function () {
       zoomed = null
       dialog.querySelector('img').removeAttribute('src')
@@ -39,7 +40,7 @@ window.SnookerAvatars = (function () {
           zoomed = seat
           dialog.querySelector('h2').textContent = '微信扫码授权 ' + seat.side + ' 位头像'
           dialog.querySelector('img').src = seat.qr
-          dialog.showModal()
+          modal.open()
         }
       })
       return seat
@@ -90,7 +91,7 @@ window.SnookerAvatars = (function () {
       seat.clear.textContent = seat.status === 'review' ? '拒绝' : waiting ? '换码' : '清除'
       seat.approve.hidden = !editable || seat.status !== 'review' || !seat.url
       seat.zoom.hidden = !waiting
-      if (zoomed === seat && (!waiting || seat.busy)) dialog.close()
+      if (zoomed === seat && (!waiting || seat.busy)) modal.close()
       ;[seat.open, seat.clear, seat.approve].forEach(function (btn) { btn.disabled = !!seat.busy })
     }
 

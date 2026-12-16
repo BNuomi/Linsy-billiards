@@ -9,6 +9,7 @@
   var AUTH_PURPOSE = 'match_ops'
   var flow = window.SnookerFlow
   var SYNC_DEBOUNCE = 800
+  var handicapDialog = window.SnookerDialog.bind(document.getElementById('handicap-dialog'))
   var avatars = window.SnookerAvatars && window.SnookerAvatars.mount(document.getElementById('scoring'))
 
   var state = {
@@ -48,6 +49,7 @@
     el('gate').classList.remove('ms-hidden')
     el('setup').classList.add('ms-hidden')
     el('scoring').classList.add('ms-hidden')
+    document.body.classList.remove('snooker-scoring')
   }
   function enterApp() {
     el('gate').classList.add('ms-hidden')
@@ -183,7 +185,7 @@
     frameScore[state.playerA._id] = ds.a
     frameScore[state.playerB._id] = ds.b
     try {
-      var res = await window.AppAuth.callAuthed(AUTH_PURPOSE, 'saveC8Progress', {
+      var res = await window.AppAuth.callAuthed(AUTH_PURPOSE, 'saveC8Progress', Object.assign({
         game_type: 'snooker',
         match_id: state.matchId || null,
         players: [state.playerA._id, state.playerB._id],
@@ -198,9 +200,8 @@
           snFrames: state.snFrames,
           handicap: state.handicap,
           snCur: state.snCur
-        },
-        ...compPayload()
-      })
+        }
+      }, compPayload()))
       if (!state.matchId && res && res.match_id) {
         state.matchId = res.match_id
         if (avatars && state.mode === 2) avatars.setMatch(state.matchId)
@@ -333,6 +334,7 @@
 
   function renderAll() {
     if (avatars) avatars.setMatch(state.mode === 2 ? state.matchId || '' : '')
+    document.body.classList.toggle('snooker-scoring', !el('scoring').classList.contains('ms-hidden'))
     renderHead()
     renderPanels()
     if (state.mode === 1) renderM1()
@@ -382,7 +384,7 @@
     el('handicap-side').value = state.handicap ? state.handicap.side : ''
     el('handicap-points').value = state.handicap ? state.handicap.points : ''
     updateHandicapInput()
-    el('handicap-dialog').showModal()
+    handicapDialog.open()
   }
 
   function updateHandicapInput() {
@@ -400,7 +402,7 @@
       return
     }
     state.handicap = handicap
-    el('handicap-dialog').close()
+    handicapDialog.close()
     renderHandicapSetup()
     if (el('scoring').classList.contains('ms-hidden')) return
     if (flow.hasFrameScore(state.snCur)) {
@@ -561,7 +563,7 @@
   function resultModal(title, text) {
     return new Promise(function (resolve) {
       var mask = document.createElement('div')
-      mask.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;padding:24px;'
+      mask.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;padding:24px;'
       var card = document.createElement('div')
       card.style.cssText = 'width:320px;max-width:100%;background:var(--card,#fff);color:var(--foreground,#1d1d1f);border:1px solid var(--border,#e5e5ea);border-radius:16px;padding:20px;box-shadow:0 24px 64px rgba(0,0,0,.20);'
       card.innerHTML =
@@ -641,7 +643,7 @@
     el('sn-handicap').addEventListener('click', openHandicap)
     el('handicap-side').addEventListener('change', updateHandicapInput)
     el('handicap-form').addEventListener('submit', saveHandicap)
-    el('handicap-cancel').addEventListener('click', function () { el('handicap-dialog').close() })
+    el('handicap-cancel').addEventListener('click', function () { handicapDialog.close() })
     el('start-btn').addEventListener('click', function () {
       if (!(state.playerA && state.playerB)) return
       el('setup').classList.add('ms-hidden')

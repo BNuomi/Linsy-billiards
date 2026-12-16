@@ -715,6 +715,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 </head>
 <body class="min-h-screen font-sans antialiased">
     <main>
+      <link rel="stylesheet" href="./css/snooker-theme.css?v=20261216a">
       <style id="critical-layout">
         /* ── Page-specific layout ── */
         /* Nav: unified with rankings page */
@@ -1420,6 +1421,74 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         }
       </style>
 
+
+      <style>
+        body[data-match-game="snooker"] .page-container {
+          --card: var(--score-surface);
+          --foreground: var(--score-text);
+          --muted-foreground: var(--score-muted);
+          --border: var(--score-line);
+          --primary: var(--score-accent);
+          --primary-foreground: var(--score-deep);
+          --secondary: var(--score-panel);
+          --accent: var(--score-panel);
+          --success: var(--score-accent);
+          --success-foreground: var(--score-deep);
+          --destructive: #ffaba6;
+          box-sizing: border-box;
+        }
+        body[data-match-game="snooker"] .hero-section .btn-secondary,
+        body[data-match-game="snooker"] .md-winner-tag {
+          background: var(--score-action);
+          color: var(--score-action-text);
+        }
+        body[data-match-game="snooker"] .md-player-card,
+        body[data-match-game="snooker"] .md-frame-row,
+        body[data-match-game="snooker"] .md-log-row {
+          background: var(--score-surface);
+          border-color: var(--score-line);
+        }
+        body[data-match-game="snooker"] .md-player-card.is-winner { border-color: var(--score-accent); }
+        body[data-match-game="snooker"] .md-flow-chip { background: var(--score-panel); }
+        body[data-match-game="snooker"] .md-flow-chip--b { background: var(--score-deep); border-color: var(--score-muted); }
+        body[data-match-game="snooker"] .md-flow-break { background: var(--score-accent); color: var(--score-deep); }
+        body[data-match-game="snooker"] .page-footer { --border: var(--score-line); --muted-foreground: var(--score-muted); }
+
+        @media (orientation: portrait) and (min-width: 600px) {
+          body[data-match-game="snooker"] .page-container {
+            width: 100%;
+            max-width: none;
+            min-height: 66.67vh;
+            padding: 0 4vw;
+            display: flex;
+            flex-direction: column;
+          }
+          body[data-match-game="snooker"] .hero-section { padding-top: 3vh; }
+          body[data-match-game="snooker"] .hero-section .hero-title { font-size: 3.5rem; }
+          body[data-match-game="snooker"] .hero-section .hero-subtitle { max-width: none; font-size: 1.25rem; }
+          body[data-match-game="snooker"] .section { padding: 1.5vh 0; }
+          body[data-match-game="snooker"] #md-frames-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+          }
+          body[data-match-game="snooker"] .md-frames { flex: 1; justify-content: space-around; }
+          body[data-match-game="snooker"] .section-eyebrow,
+          body[data-match-game="snooker"] .md-player-meta,
+          body[data-match-game="snooker"] .md-frame-seq,
+          body[data-match-game="snooker"] .md-log-after,
+          body[data-match-game="snooker"] .md-flow-chip__pts { font-size: 1rem; }
+          body[data-match-game="snooker"] .md-player-name,
+          body[data-match-game="snooker"] .md-frame-winner,
+          body[data-match-game="snooker"] .md-frame-detail,
+          body[data-match-game="snooker"] .md-log-name,
+          body[data-match-game="snooker"] .md-log-delta { font-size: 1.25rem; }
+          body[data-match-game="snooker"] .md-player-score { font-size: 3.5rem; }
+          body[data-match-game="snooker"] .md-frame-block { padding: 8px 0; }
+          body[data-match-game="snooker"] .md-flow-chip { min-height: 30px; padding: 0 10px; font-size: 1rem; }
+        }
+      </style>
+
       <!-- Footer -->
       <footer class="page-footer">
         <div class="footer-inner">
@@ -1442,7 +1511,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261211"></script>
+    <script src="./js/match-detail.js?v=20261216a"></script>
 
 </body>
 </html>

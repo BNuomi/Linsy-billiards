@@ -124,7 +124,7 @@ window.AppAuth = (function () {
   function openModal(purpose, onApproved, onCancel) {
     var esc = window.AppUI.escapeHtml
     var mask = document.createElement('div')
-    mask.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.36);' +
+    mask.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.36);' +
       'display:flex;align-items:center;justify-content:center;padding:20px;'
     var card = document.createElement('div')
     card.style.cssText = 'width:340px;max-width:100%;background:var(--card,#fff);color:var(--foreground,#1d1d1f);' +
