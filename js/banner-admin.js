@@ -511,6 +511,73 @@
     }
   })
 
+  var capturesBox = document.getElementById('bcaptures-list')
+  var capturesStatus = document.getElementById('bcaptures-status')
+  var capturesLoad = document.getElementById('bcaptures-load')
+  var captureRequest = 0
+
+  async function loadCaptures(authorize) {
+    var request = ++captureRequest
+    capturesLoad.disabled = true
+    capturesStatus.textContent = '正在加载页面截图…'
+    try {
+      var params = { action: 'list_captures' }
+      var rows = authorize ? await callWrite(params) : await window.AppAuth.callAuthed(PURPOSE, 'manageBanners', params)
+      if (request !== captureRequest) return
+      capturesStatus.textContent = rows.length ? '新截图默认不参加轮播。修改后请点保存。' : '还没有页面截图'
+      capturesBox.innerHTML = rows.map(function (item) {
+        var picture = item.url ? '<img loading="lazy" src="' + esc(item.url) + '" alt="">' : '图片暂不可用'
+        return '<article class="bs-card" data-capture-id="' + esc(item.id) + '">' +
+          '<div class="bs-thumb">' + picture + '</div>' +
+          '<div class="bs-info"><div class="bs-name">' + esc(item.title || item.page_file) + '</div>' +
+          '<div class="bs-state">' + esc(fmtShotTime(item.created_at)) + '</div>' +
+          '<div class="bcaptures-options"><label><input type="checkbox" data-capture-enabled' +
+          (item.enabled ? ' checked' : '') + '> 加入轮播</label>' +
+          '<label>时长 <input type="number" min="1" max="120" step="0.5" data-capture-duration value="' +
+          (item.duration / 1000) + '"> 秒</label>' +
+          '<button class="btn" type="button" data-capture-action="save">保存</button>' +
+          '<button class="btn" type="button" data-capture-action="delete">删除</button></div></div></article>'
+      }).join('')
+    } catch (error) {
+      if (request !== captureRequest) return
+      capturesBox.textContent = ''
+      capturesStatus.textContent = error.message || '截图列表加载失败'
+    } finally {
+      if (request === captureRequest) capturesLoad.disabled = false
+    }
+  }
+
+  capturesLoad.addEventListener('click', function () { loadCaptures(true) })
+  document.addEventListener('pagecaptured', function () { loadCaptures(false) })
+  if (window.AppAuth.read(PURPOSE)) loadCaptures(false)
+
+  capturesBox.addEventListener('click', async function (event) {
+    var button = event.target.closest('[data-capture-action]')
+    if (!button || button.disabled) return
+    var card = button.closest('[data-capture-id]')
+    var id = card.getAttribute('data-capture-id')
+    var deleting = button.getAttribute('data-capture-action') === 'delete'
+    if (deleting && !window.confirm('删除这张页面截图？')) return
+    var input = card.querySelector('[data-capture-duration]')
+    var duration = Number(input.value)
+    if (!deleting && (!Number.isFinite(duration) || duration < 1 || duration > 120)) {
+      toast('请输入 1～120 秒的时长', 'error')
+      input.focus()
+      return
+    }
+    button.disabled = true
+    try {
+      await callWrite(deleting ? { action: 'delete_capture', id: id } : {
+        action: 'update_capture', id: id, duration: duration * 1000,
+        enabled: card.querySelector('[data-capture-enabled]').checked
+      })
+      toast(deleting ? '截图已删除' : '已保存，重新打开轮播页后生效', 'success')
+      await loadCaptures(false)
+    } catch (error) {
+      if (!/取消/.test(error.message || '')) toast(error.message || '操作失败', 'error')
+    } finally { button.disabled = false }
+  })
+
   // ---------- 网页截图（#198/#199）：手动触发截取站内页面首屏 → 云端持久化，任何设备直接显示 ----------
   // 截图生成是重渲染（html-to-image），电子板等弱内核设备跑不动；
   // 故生成动作手动触发（需 banner_admin 授权），结果上传云存储，查看时只读云端列表。

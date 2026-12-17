@@ -184,3 +184,101 @@ html.dark .site-browser-info__panel { background: #242426; color: #f5f5f7; }
   font: inherit;
   cursor: pointer;
 }
+
+/* 竖屏电子板：用实际 CSS 视口布局，兼容旧版 Edge 的 CSS 能力。 */
+@media (orientation: portrait) and (min-width: 900px) {
+  html.has-site-nav body .page-container,
+  html.has-site-nav body .rk-container,
+  html.has-site-nav body .ms-wrap {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    padding-left: 3vw;
+    padding-right: 3vw;
+  }
+  html.has-site-nav .site-nav .site-nav__inner {
+    min-height: 68px;
+    max-width: none;
+  }
+  html.has-site-nav .site-nav .site-nav__brand { font-size: 22px; }
+  html.has-site-nav .site-nav .site-nav__link { height: 42px; font-size: 17px; }
+  html.has-site-nav .site-nav .site-nav__browser { min-height: 42px; font-size: 16px; }
+  html.has-site-nav body .hero-title,
+  html.has-site-nav body .rk-title { font-size: 48px; }
+  html.has-site-nav body .hero-subtitle,
+  html.has-site-nav body .rk-subtitle { max-width: none; font-size: 21px; }
+  html.has-site-nav body .rk-table th,
+  html.has-site-nav body .rk-table td { padding: 13px 12px; font-size: 18px; }
+  html.has-site-nav body .hero-section { padding-top: 2.5vh; }
+  html.has-site-nav body .filter-bar,
+  html.has-site-nav body .chip-row { margin-bottom: 14px; }
+  html.has-site-nav body .filter-bar .btn,
+  html.has-site-nav body .pagination-section button,
+  html.has-site-nav body .setup-actions button { min-height: 44px; }
+}
+
+/* 避免旧内核失去网格后卡片挤在一起，flex 间距由子项边距提供。 */
+html.legacy-web body .match-grid,
+html.legacy-web body .rule-grid,
+html.legacy-web body .stats-grid,
+html.legacy-web body .mw-grid:not([style*="none"]),
+html.legacy-web body .fx-grid,
+html.legacy-web body .fx-adv-grid,
+html.legacy-web body .lv-grid,
+html.legacy-web body .md-players,
+html.legacy-web body .ba-list,
+html.legacy-web body .bs-list,
+html.legacy-web body .bp-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -10px;
+}
+html.legacy-web body .match-grid > *,
+html.legacy-web body .rule-grid > *,
+html.legacy-web body .stats-grid > *,
+html.legacy-web body .mw-grid > *,
+html.legacy-web body .fx-grid > *,
+html.legacy-web body .fx-adv-grid > *,
+html.legacy-web body .lv-grid > *,
+html.legacy-web body .md-players > *,
+html.legacy-web body .ba-list > *,
+html.legacy-web body .bs-list > *,
+html.legacy-web body .bp-list > * {
+  box-sizing: border-box;
+  min-width: 0;
+  flex: 1 1 280px;
+  margin: 0 10px 10px 0;
+}
+html.legacy-web body .setup-grid:not(.ms-hidden) { display: block; }
+html.legacy-web body .setup-grid > * { margin-bottom: 14px; }
+html.legacy-web body .player-slots,
+html.legacy-web body .mode-cards,
+html.legacy-web body .flip-panels,
+html.legacy-web body .player-slots-3,
+html.legacy-web body .sb-grid,
+html.legacy-web body .ball-grid,
+html.legacy-web body .pb-palette,
+html.legacy-web body .pb-tools,
+html.legacy-web body .pb-layout,
+html.legacy-web body .md-frame-row,
+html.legacy-web body .md-log-row { display: flex; flex-wrap: wrap; }
+html.legacy-web body .player-slots > *,
+html.legacy-web body .mode-cards > *,
+html.legacy-web body .flip-panels > *,
+html.legacy-web body .player-slots-3 > *,
+html.legacy-web body .sb-grid > *,
+html.legacy-web body .ball-grid > *,
+html.legacy-web body .pb-palette > *,
+html.legacy-web body .pb-tools > * { flex: 1 1 auto; margin: 4px; }
+html.legacy-web body .pb-layout > :first-child { flex: 1 1 580px; min-width: 0; margin-right: 14px; }
+html.legacy-web body .pb-layout > aside { flex: 1 1 270px; min-width: 0; }
+html.legacy-web body .md-frame-row > *,
+html.legacy-web body .md-log-row > * { margin-right: 12px; }
+html.legacy-web body .md-frame-detail { margin-left: auto; }
+html.legacy-web body .rk-table-wrap { overflow-x: auto; }
+
+@media (max-width: 420px) {
+  .site-nav .site-nav__browser { padding: 0 6px; margin-right: 4px; }
+  .site-nav .site-nav__brand { font-size: 14px; }
+  .site-nav .site-nav__brand svg { width: 25px; height: 25px; }
+}

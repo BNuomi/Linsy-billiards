@@ -12,6 +12,44 @@ window.SiteNav = (function () {
     { key: 'home', label: '首页', href: './index.html' }
   ]
   var root = document.documentElement
+  var navScript = document.currentScript && document.currentScript.src
+  var captureReady
+  if (/Edge\/\d/.test(navigator.userAgent) || !window.CSS || !window.CSS.supports || !window.CSS.supports('display', 'grid')) {
+    root.classList.add('legacy-web')
+  }
+
+  function capturePage(button) {
+    if (button.disabled) return
+    button.disabled = true
+    var originalLabel = button.textContent
+    button.textContent = '截图中…'
+
+    function load(file) {
+      return new Promise(function (resolve, reject) {
+        var script = document.createElement('script')
+        script.src = navScript ? new URL(file, navScript).href : './js/' + file
+        script.onload = resolve
+        script.onerror = function () { script.remove(); reject(new Error('截图组件加载失败，请重试')) }
+        document.head.appendChild(script)
+      })
+    }
+    if (!captureReady) {
+      var resources = [load('vendor/html2canvas.min.js?v=1.4.1'), load('page-capture.js?v=20261217a')]
+      if (!window.AppAuth) resources.push(load('auth.js?v=20261216a'))
+      captureReady = Promise.all(resources).catch(function (error) { captureReady = null; throw error })
+    }
+    function reset() {
+      button.disabled = false
+      button.textContent = originalLabel
+    }
+    captureReady.then(function () { return window.PageCapture.save() }).then(reset, function (error) {
+      reset()
+      if (/取消/.test(error.message || '')) return
+      if (window.AppUI) window.AppUI.toast(error.message || '截图失败', 'error')
+      else window.alert(error.message || '截图失败')
+    })
+  }
+
   var saved = null
   try { saved = localStorage.getItem('billiards-theme') } catch (e) {}
   var initial = saved === 'dark' || saved === 'light' ? saved
@@ -158,11 +196,14 @@ window.SiteNav = (function () {
         '<div class="site-nav__links" tabindex="0" aria-label="主菜单，可左右滚动">' + ITEMS.map(function (item) {
           return '<a class="site-nav__link" data-nav-key="' + item.key + '" href="' + item.href + '">' + item.label + '</a>'
         }).join('') + '</div>' +
-        '<div class="site-nav__actions"><button class="site-nav__browser" data-site-browser type="button" aria-haspopup="dialog">浏览器信息</button>' +
+        '<div class="site-nav__actions"><button class="site-nav__browser" data-site-capture data-capture-ignore type="button">截图</button>' +
+        '<button class="site-nav__browser" data-site-browser type="button" aria-haspopup="dialog">浏览器信息</button>' +
         '<button class="site-nav__theme" id="theme-toggle" data-site-theme type="button">' +
         '<svg class="site-nav__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>' +
         '<svg class="site-nav__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>' +
         '</button></div></div>'
+      var captureButton = nav.querySelector('[data-site-capture]')
+      captureButton.addEventListener('click', function () { capturePage(captureButton) })
       var browserInfo = nav.querySelector('[data-site-browser]')
       browserInfo.addEventListener('click', function () { showBrowserInfo(browserInfo) })
       nav.querySelector('[data-site-theme]').addEventListener('click', function () {

@@ -15,11 +15,11 @@ window.AppUI = (function () {
     if (document.getElementById('site-nav-compat-loader')) return
     var style = document.createElement('link')
     style.rel = 'stylesheet'
-    style.href = new URL('../css/site-nav.css?v=20261217a', commonScript).href
+    style.href = new URL('../css/site-nav.css?v=20261217c', commonScript).href
     document.head.appendChild(style)
     var script = document.createElement('script')
     script.id = 'site-nav-compat-loader'
-    script.src = new URL('./site-nav.js?v=20261217a', commonScript).href
+    script.src = new URL('./site-nav.js?v=20261217c', commonScript).href
     document.head.appendChild(script)
   }
   fixNav('')

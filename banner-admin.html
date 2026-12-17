@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>轮播图管理</title>
-  <script src="./js/site-nav.js?v=20261217a"></script>
+  <script src="./js/site-nav.js?v=20261217c"></script>
 
     <style>
       /* 精简设计令牌（与各页内联 theme-vars 同源取值） */
@@ -160,6 +160,9 @@
       .ba-qr-tip { font-size: 13px; color: var(--muted-foreground); text-align: center; line-height: 1.8; }
 
       /* ── 网页截图（#198）：随机截 5 张站内页面首屏，随打包下载导出 ── */
+      .bcaptures-options { display: flex; flex-wrap: wrap; align-items: center; }
+      .bcaptures-options label, .bcaptures-options button { margin: 4px 8px 4px 0; }
+      .bcaptures-options input[type="number"] { width: 4.5em; }
       .bs-section { margin-top: 34px; }
       .bs-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
       .bs-title { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
@@ -237,7 +240,7 @@
         .bp-meta { margin-left: 0; width: 100%; }
       }
     </style>
-  <link rel="stylesheet" href="./css/site-nav.css?v=20261217a">
+  <link rel="stylesheet" href="./css/site-nav.css?v=20261217c">
 </head>
 <body>
   <main>
@@ -325,6 +328,15 @@
       </section>
 
       <!-- 网页截图（#198）：每次进入随机截 5 个站内页面首屏，随「打包下载」一起导出 -->
+      <section class="bs-section" id="bcaptures" data-capture-ignore>
+        <div class="bs-head">
+          <h2>页面截图</h2>
+          <button class="btn" id="bcaptures-load" type="button">查看／刷新截图</button>
+        </div>
+        <p id="bcaptures-status" role="status">点任意网页导航栏的「截图」，保存后在这里设置轮播。</p>
+        <div class="bs-list" id="bcaptures-list"></div>
+      </section>
+
       <section class="bs-section" id="bs-section">
         <div class="bs-head">
           <span class="bs-title">网页截图</span>
@@ -351,7 +363,7 @@
   <script src="./js/auth.js?v=20261204-auth-entry1"></script>
   <script src="./js/vendor/jszip.min.js?v=20261106a"></script>
   <script src="./js/vendor/html-to-image.min.js?v=20261106a"></script>
-  <script src="./js/banner-admin.js?v=20261204-auth-entry1"></script>
+  <script src="./js/banner-admin.js?v=20261217-capture"></script>
 
 </body>
 </html>

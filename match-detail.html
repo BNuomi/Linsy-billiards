@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>对战详情</title>
-  <script src="./js/site-nav.js?v=20261217a"></script>
+  <script src="./js/site-nav.js?v=20261217c"></script>
 
     <style id="theme-vars">
 /*
@@ -711,7 +711,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
       html.dark .theme-toggle .icon-sun { display: inline-flex; }
       html.dark .theme-toggle .icon-moon { display: none; }
     </style>
-  <link rel="stylesheet" href="./css/site-nav.css?v=20261217a">
+  <link rel="stylesheet" href="./css/site-nav.css?v=20261217c">
 </head>
 <body class="min-h-screen font-sans antialiased">
     <main>
@@ -1309,6 +1309,17 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         /* 斯诺克模式二：本局进球流水 chips（A 蓝 / B 橙） */
         .md-frame-block { display: flex; flex-direction: column; gap: 6px; }
         .md-frame-flow { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+        .md-snooker-flow { margin: 4px 0 8px; }
+        .md-snooker-player {
+          padding: 8px 12px;
+          border: 1px solid var(--score-line, var(--border));
+          border-radius: 10px;
+        }
+        .md-snooker-player + .md-snooker-player { margin-top: 6px; }
+        .md-snooker-player-head { display: flex; flex-wrap: wrap; align-items: center; }
+        .md-snooker-player-head > * { margin: 0 8px 6px 0; }
+        .md-snooker-player .md-frame-flow { gap: 0; padding: 0; }
+        .md-snooker-player .md-frame-flow > * { margin: 0 6px 4px 0; }
         .md-flow-chip {
           display: inline-flex; align-items: center; gap: 5px;
           height: 22px; padding: 0 8px; border-radius: 999px;
@@ -1511,7 +1522,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261216a"></script>
+    <script src="./js/match-detail.js?v=20261217-flow"></script>
 
 </body>
 </html>

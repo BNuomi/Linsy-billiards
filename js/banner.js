@@ -272,6 +272,10 @@
         return
       }
       var img = document.createElement('img')
+      if (it.page_file) {
+        img.style.width = '100%'
+        img.style.objectFit = 'contain'
+      }
       img.setAttribute('draggable', 'false') // 鼠标拖拽切图不拖出系统图片（配合 CSS -webkit-user-drag）
       // 缓存优先取 src：data URI 零网络零闪烁；未缓存走 image_data 拉取并持久化
       fetchImage(it, function (u) { img.src = u || it.url })
@@ -544,7 +548,8 @@
       var challenges = (data.challenges || []).slice(0, 2).map(function (t) {
         return { id: 'challenge:' + t.id, kind: 'challenge', task: t, duration: Number(ps.challenge_duration) || 15000 }
       })
-      list = challenges.concat(list)
+      var snapshots = (data.captures || []).filter(function (capture) { return capture.enabled && capture.url })
+      list = challenges.concat(list, snapshots)
       if (!list.length) {
         items = []
         showEmpty('暂无轮播内容')
