@@ -773,6 +773,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           --muted-foreground: var(--score-muted);
         }
         #scoring {
+          padding: 12px;
           padding: clamp(10px, 2vw, 22px);
           border: 1px solid var(--score-line);
           border-radius: 22px;
@@ -786,10 +787,9 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         }
         #scoring button:disabled { opacity: .48; cursor: default; }
         .score-head {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+          display: flex;
           align-items: center;
-          gap: 14px;
+          padding: 10px 12px;
           padding: 10px clamp(12px, 4vw, 42px);
           min-height: 66px;
           margin-bottom: 16px;
@@ -797,11 +797,12 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           border-radius: 14px;
           background: var(--score-deep);
         }
+        .score-head > div { flex: 1 1 0; }
         .sh-team { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .sh-team--b { flex-direction: row-reverse; }
         .sh-name, .sh-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .sh-name { font-size: 15px; font-weight: 700; }
-        .sh-score { color: var(--score-accent); font-size: clamp(24px, 4vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+        .sh-score { color: var(--score-accent); font-size: 32px; font-size: clamp(24px, 4vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
         .sh-label, .sh-meta { color: var(--score-muted); font-size: 12px; }
         .sh-context { text-align: center; min-width: 0; }
         .sn-frame-label { font-weight: 750; font-size: 17px; white-space: nowrap; }
@@ -828,53 +829,44 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .fp-tip { font-size: 12px; color: var(--score-muted); }
 
         .sn-setup-handicap { margin-top: 10px; }
-        .sn-cur-head {
-          display: grid;
-          grid-template-columns: minmax(104px, 114px) minmax(0, 1fr) clamp(76px, 11vw, 130px) minmax(0, 1fr) minmax(104px, 114px);
-          grid-template-areas: "avatar-a player-a metrics player-b avatar-b";
-          align-items: stretch;
-          gap: clamp(7px, 1.6vw, 18px);
-          margin-bottom: 14px;
+        .sn-cur-head { display: flex; align-items: stretch; margin: 0 -5px 14px; }
+        .sn-player { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; margin: 0 5px; }
+        .sn-pots {
+          margin-top: 8px; padding: 8px; min-height: 55px;
+          border: 1px solid var(--score-line); border-radius: 12px; background: var(--score-surface);
         }
-        #sn-side-a { grid-area: player-a; }
-        #sn-side-b { grid-area: player-b; }
-        .sn-status { grid-area: metrics; }
-        .sn-avatar[data-avatar-side="A"] { grid-area: avatar-a; }
-        .sn-avatar[data-avatar-side="B"] { grid-area: avatar-b; }
+        .sn-pots h2 { margin: 0 0 6px; font-size: 14px; color: var(--score-muted); }
+        .sn-pots-list { max-height: 100px; overflow-y: auto; }
         .sn-avatar {
-          min-width: 0; display: flex; flex-direction: column; align-items: center; align-self: start;
-          padding-top: 16px; gap: 6px; text-align: center; color: var(--score-muted); font-size: 12px;
+          min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          min-height: 146px; margin-bottom: 8px; text-align: center; color: var(--score-muted); font-size: 12px;
         }
-        .sn-avatar-visual { position: relative; width: 108px; max-width: 100%; }
-        .sn-avatar img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 13px; border: 1px solid var(--score-line); }
+        .sn-avatar-visual { position: relative; width: 110px; height: 110px; max-width: 100%; }
+        .sn-avatar img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border-radius: 13px; border: 1px solid var(--score-line); }
         .sn-avatar img[hidden], .sn-avatar button[hidden] { display: none; }
         .sn-avatar[data-avatar-kind="qr"] img { object-fit: contain; padding: 3px; background: #fff; }
         .sn-avatar [role="status"]:empty { display: none; }
-        .sn-avatar-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+        .sn-avatar-actions { display: flex; justify-content: center; flex-wrap: wrap; }
+        .sn-avatar-actions button { margin: 4px 2px 0; }
         .sn-avatar button { color: var(--score-text); background: var(--score-deep); border: 1px solid var(--score-line); border-radius: 7px; padding: 4px 6px; font: inherit; cursor: pointer; }
         .sn-avatar .sn-avatar-switch { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; padding: 0; border: 0; border-radius: 13px; background: transparent; }
         .sn-avatar[data-avatar-kind="fallback"] img { object-position: center 68%; }
         .sn-avatar [data-avatar-approve] { background: var(--score-action); color: var(--score-action-text); }
         .sn-avatar-dialog img { width: 285px; max-width: 100%; height: auto; aspect-ratio: 1; display: block; margin: 14px auto; border-radius: 12px; background: #fff; }
         .sn-avatar-dialog button { display: block; margin-left: auto; }
-        @media (max-width: 880px) {
-          .sn-cur-head {
-            grid-template-columns: minmax(0, 1fr) clamp(76px, 13vw, 134px) minmax(0, 1fr);
-            grid-template-areas: "avatar-a metrics avatar-b" "player-a metrics player-b";
-          }
-          .sn-avatar { padding-top: 0; align-self: end; }
-          .sn-avatar-visual { width: 92px; max-width: 100%; }
-        }
         .sn-side {
           position: relative;
-          display: grid;
-          grid-template-rows: auto auto 1fr auto;
-          justify-items: center;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          width: 100%;
           align-items: center;
           min-width: 0;
+          min-height: 165px;
           min-height: clamp(156px, 23vw, 280px);
+          padding: 10px;
           padding: clamp(9px, 2vw, 24px);
-          border: 2px solid var(--score-line);
+          border: 4px solid var(--score-line);
           border-radius: 18px;
           background: linear-gradient(155deg, var(--score-panel), var(--score-surface));
           color: var(--score-text);
@@ -886,25 +878,27 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .sn-side.active {
           border-color: var(--score-accent);
           background: linear-gradient(155deg, var(--score-active-panel), var(--score-surface));
-          box-shadow: inset 0 0 28px var(--score-active-glow);
+          box-shadow: 0 0 0 2px var(--score-accent), inset 0 0 28px var(--score-active-glow);
         }
         .sn-side:not(:disabled):hover { border-color: var(--score-accent); }
         #scoring .sn-side:disabled { opacity: 1; }
         .sn-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(15px, 2.3vw, 27px); font-weight: 750; }
-        .sn-pts { font-size: clamp(40px, 10vw, 136px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .98; overflow-wrap: anywhere; max-width: 100%; }
+        .sn-pts { font-size: 52px; font-size: clamp(40px, 10vw, 136px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .98; overflow-wrap: anywhere; max-width: 100%; }
         .sn-tip { font-size: 12px; color: var(--score-muted); min-height: 20px; margin-top: 10px; font-weight: 650; }
-        .sn-side.active .sn-tip { color: var(--score-accent); }
+        .sn-side .sn-tip { padding: 3px 9px; border-radius: 20px; }
+        .sn-side.active .sn-tip { background: var(--score-accent); color: var(--score-deep); font-weight: 800; }
         .sn-handicap-slot { width: 100%; display: flex; align-items: center; min-height: 23px; font-size: 12px; }
         .sn-handicap-slot--a { justify-content: flex-end; }
 
-        .sn-status { display: flex; flex-direction: column; min-width: 0; justify-content: center; gap: 9px; text-align: center; }
+        .sn-status { display: flex; flex-direction: column; flex: 0 0 19%; min-width: 0; justify-content: center; margin: 0 5px; text-align: center; }
         .sn-metrics { overflow: hidden; margin: 0; border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); }
         .sn-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; }
         .sn-metric + .sn-metric { border-top: 1px solid var(--score-line); }
         .sn-metric dt { color: var(--score-muted); font-size: 12px; white-space: nowrap; }
-        .sn-metric dd { max-width: 100%; margin: 0; font-size: clamp(20px, 3vw, 35px); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .sn-metric dd { max-width: 100%; margin: 0; font-size: 24px; font-size: clamp(20px, 3vw, 35px); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
         .sn-reds-label { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--score-muted); font-size: 12px; white-space: nowrap; }
-        .sn-reds-label select { color: var(--score-text); background: var(--score-deep); border: 1px solid var(--score-line); border-radius: 6px; min-height: 29px; padding: 2px; font: inherit; }
+        .sn-reds-label { margin-top: 8px; }
+        .sn-reds-label select { min-width: 3em; margin-left: 4px; color: var(--score-text); background: var(--score-deep); border: 1px solid var(--score-line); border-radius: 6px; min-height: 29px; padding: 2px; font: inherit; }
         .sn-breaks { display: flex; flex-wrap: wrap; gap: 5px; }
         .sn-breaks:not(:empty) { margin-bottom: 9px; }
         .sn-break, .sn-highlight { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; }
@@ -913,10 +907,12 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .sn-highlight[hidden] { display: none; }
         .sn-status .sn-highlight { align-self: center; }
 
-        .sn-console { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; }
-        .sn-console-card { min-width: 0; padding: clamp(10px, 2vw, 17px); border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); }
+        .sn-console { display: flex; margin: 0 -5px; }
+        .sn-console > div { flex: 1 1 0; margin: 0 5px; }
+        .sn-console-card { min-width: 0; padding: 12px; padding: clamp(10px, 2vw, 17px); border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); }
         .sn-console-title { margin: 0 0 10px; color: var(--score-muted); font-size: 13px; font-weight: 700; }
-        .ball-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+        .ball-btns { display: flex; flex-wrap: wrap; margin: -4px; }
+        .ball-btns .ball-btn { box-sizing: border-box; flex: 0 0 calc(25% - 8px); margin: 4px; }
         .ball-btn {
           display: flex;
           flex-direction: column;
@@ -962,13 +958,14 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           border: 1px solid var(--score-line); border-radius: 9px; background: var(--score-deep);
           color: var(--score-text); font: inherit;
         }
-        .sn-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-        #scoring .score-actions :is(button, .chip) {
+        .sn-tools { display: flex; flex-wrap: wrap; }
+        .sn-tools button, .sn-display-tools label { margin-right: 8px; }
+        #scoring .score-actions button {
           display: inline-flex; align-items: center; justify-content: center;
           min-height: 40px; padding: 0 13px; border: 1px solid var(--score-line); border-radius: 9px;
           background: var(--score-deep); color: var(--score-text); font-size: 13px; font-weight: 700;
         }
-        #scoring .score-actions :is(button, .chip):not(:disabled):hover { border-color: var(--score-accent); }
+        #scoring .score-actions button:not(:disabled):hover { border-color: var(--score-accent); }
         #scoring .score-actions #sn-endframe { background: var(--score-action); border-color: var(--score-line); color: var(--score-action-text); }
         .sn-handicap-dialog { box-sizing: border-box; width: 320px; max-width: calc(100% - 32px); padding: 20px; border: 1px solid var(--score-line, var(--border)); border-radius: var(--radius); background: var(--score-surface, var(--card)); color: var(--score-text, var(--foreground)); }
         .sn-handicap-dialog:not([open]) { display: none; }
@@ -993,12 +990,13 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .sn-side { border-radius: 12px; }
           .sn-metrics { border-radius: 10px; }
           .sn-metric { padding: 7px 3px; }
-          .sn-console { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-          .score-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
-          .sn-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .sn-console { display: block; }
+          .sn-console > div + div { margin-top: 8px; }
+          .score-actions { display: block; }
+          .sn-tools { display: flex; margin-bottom: 8px; }
           .sn-display-tools { margin-left: 0; justify-content: space-between; }
           .sn-display-tools #finish-btn { flex: 1; }
-          #scoring .score-actions :is(button, .chip) { padding: 0 6px; }
+          #scoring .score-actions button { padding: 0 6px; }
         }
 
         @media (orientation: portrait) and (min-width: 600px) {
@@ -1008,14 +1006,14 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .sh-score { font-size: 52px; font-size: clamp(38px, 5vw, 78px); }
           .sn-frame-label { font-size: 28px; }
           .sh-label, .sh-meta, .race-banner { font-size: 18px; }
-          .sn-cur-head {
-            grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr);
-            grid-template-areas: "avatar-a metrics avatar-b" "player-a metrics player-b";
-            gap: 1.5vw;
-            margin-bottom: 2vh;
-          }
-          .sn-avatar { align-self: start; padding-top: 0; font-size: 16px; }
-          .sn-avatar-visual { width: 17vh; max-width: 75%; }
+          .sn-cur-head { margin-bottom: 2vh; }
+          .sn-player, .sn-status { margin-left: 1vw; margin-right: 1vw; }
+          .sn-pots { padding: 1vw; min-height: 5vh; }
+          .sn-pots h2 { font-size: 20px; }
+          .sn-pots-list { max-height: 8vh; }
+          .sn-avatar { min-height: 16vh; font-size: 20px; }
+          .sn-status { justify-content: flex-start; padding-top: 17vh; }
+          .sn-avatar-visual { width: 13vh; height: 13vh; max-width: 100%; }
           .sn-avatar button { min-height: 38px; padding: 6px 10px; }
           .sn-side { min-height: 19vh; padding: 2vw; }
           .sn-name { font-size: 30px; font-size: clamp(24px, 3.4vw, 48px); }
@@ -1023,14 +1021,17 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .sn-tip, .sn-handicap-slot, .sn-metric dt, .sn-reds-label { font-size: 18px; }
           .sn-metric { padding: 16px 4px; }
           .sn-metric dd { font-size: 38px; }
-          .sn-console { gap: 1.5vw; }
+          .sn-console { display: block; }
+          .sn-console > div + div { margin-top: 1vh; }
           .sn-console-card { padding: 1.5vw; }
           .sn-console-title { font-size: 20px; }
           .ball-btn { min-height: 5.5vh; }
+          .ball-btns .ball-btn { flex-basis: calc(12.5% - 8px); }
           .ball-btn .bb-dot { width: 30px; height: 30px; }
           .ball-btn .bb-pts, .foul-row .fl-label, .foul-row .foul-btn { font-size: 18px; }
           .foul-row .foul-btn { min-height: 42px; }
-          #sn-events { max-height: 16vh; }
+          #sn-events { max-height: 8vh; }
+          .sn-reds-label select { min-height: 52px; font-size: 28px; }
           .ev-row, .eventlog-empty, .sn-frames .fr { font-size: 17px; }
           #scoring .score-actions button { min-height: 50px; font-size: 18px; }
           .sn-theme { font-size: 17px; }
@@ -1161,25 +1162,31 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           <!-- 模式二 -->
           <div id="panel-m2" class="ms-hidden">
             <div class="sn-cur-head">
-              <aside class="sn-avatar" data-avatar-side="A" aria-label="A 位头像">
-                <div class="sn-avatar-visual">
-                  <img alt="" referrerpolicy="no-referrer" hidden>
-                  <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
-                </div>
-                <span role="status"></span>
-                <div class="sn-avatar-actions">
-                  <button data-avatar-open type="button" hidden>生成二维码</button>
-                  <button data-avatar-zoom type="button" hidden>放大</button>
-                  <button data-avatar-approve type="button" hidden>确认</button>
-                  <button data-avatar-clear type="button" hidden>清除</button>
-                </div>
-              </aside>
-              <button class="sn-side active" id="sn-side-a" type="button" aria-pressed="true">
-                <span class="sn-name" id="sn-name-a">选手A</span>
-                <span class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></span>
-                <span class="sn-pts" id="sn-pts-a">0</span>
-                <span class="sn-tip" id="sn-tip-a">加分中</span>
-              </button>
+              <div class="sn-player">
+                <aside class="sn-avatar" data-avatar-side="A" aria-label="A 位头像">
+                  <div class="sn-avatar-visual">
+                    <img alt="" referrerpolicy="no-referrer" hidden>
+                    <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
+                  </div>
+                  <span role="status"></span>
+                  <div class="sn-avatar-actions">
+                    <button data-avatar-open type="button" hidden>生成二维码</button>
+                    <button data-avatar-zoom type="button" hidden>放大</button>
+                    <button data-avatar-approve type="button" hidden>确认</button>
+                    <button data-avatar-clear type="button" hidden>清除</button>
+                  </div>
+                </aside>
+                <button class="sn-side active" id="sn-side-a" type="button" aria-pressed="true">
+                  <span class="sn-name" id="sn-name-a">选手A</span>
+                  <span class="sn-handicap-slot sn-handicap-slot--a"><span class="sn-highlight" id="sn-handicap-a" hidden></span></span>
+                  <span class="sn-pts" id="sn-pts-a">0</span>
+                  <span class="sn-tip" id="sn-tip-a">当前击球</span>
+                </button>
+                <section class="sn-pots" aria-label="A 位本局进球">
+                  <h2>本局进球</h2>
+                  <div class="sn-pots-list" id="sn-pots-a"></div>
+                </section>
+              </div>
               <div class="sn-status">
                 <dl class="sn-metrics">
                   <div class="sn-metric"><dt>剩余分</dt><dd id="sn-remaining">147</dd></div>
@@ -1188,25 +1195,31 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
                 <strong class="sn-highlight ms-hidden" id="sn-over">超分</strong>
                 <label class="sn-reds-label">余红 <select id="sn-reds" aria-label="调整剩余红球"></select></label>
               </div>
-              <button class="sn-side" id="sn-side-b" type="button" aria-pressed="false">
-                <span class="sn-name" id="sn-name-b">选手B</span>
-                <span class="sn-handicap-slot"><span class="sn-highlight" id="sn-handicap-b" hidden></span></span>
-                <span class="sn-pts" id="sn-pts-b">0</span>
-                <span class="sn-tip" id="sn-tip-b">点击切换</span>
-              </button>
-              <aside class="sn-avatar" data-avatar-side="B" aria-label="B 位头像">
-                <div class="sn-avatar-visual">
-                  <img alt="" referrerpolicy="no-referrer" hidden>
-                  <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
-                </div>
-                <span role="status"></span>
-                <div class="sn-avatar-actions">
-                  <button data-avatar-open type="button" hidden>生成二维码</button>
-                  <button data-avatar-zoom type="button" hidden>放大</button>
-                  <button data-avatar-approve type="button" hidden>确认</button>
-                  <button data-avatar-clear type="button" hidden>清除</button>
-                </div>
-              </aside>
+              <div class="sn-player">
+                <aside class="sn-avatar" data-avatar-side="B" aria-label="B 位头像">
+                  <div class="sn-avatar-visual">
+                    <img alt="" referrerpolicy="no-referrer" hidden>
+                    <button class="sn-avatar-switch" data-avatar-switch type="button" aria-label="切换头像显示" hidden></button>
+                  </div>
+                  <span role="status"></span>
+                  <div class="sn-avatar-actions">
+                    <button data-avatar-open type="button" hidden>生成二维码</button>
+                    <button data-avatar-zoom type="button" hidden>放大</button>
+                    <button data-avatar-approve type="button" hidden>确认</button>
+                    <button data-avatar-clear type="button" hidden>清除</button>
+                  </div>
+                </aside>
+                <button class="sn-side" id="sn-side-b" type="button" aria-pressed="false">
+                  <span class="sn-name" id="sn-name-b">选手B</span>
+                  <span class="sn-handicap-slot"><span class="sn-highlight" id="sn-handicap-b" hidden></span></span>
+                  <span class="sn-pts" id="sn-pts-b">0</span>
+                  <span class="sn-tip" id="sn-tip-b">点击切换</span>
+                </button>
+                <section class="sn-pots" aria-label="B 位本局进球">
+                  <h2>本局进球</h2>
+                  <div class="sn-pots-list" id="sn-pots-b"></div>
+                </section>
+              </div>
             </div>
             <div class="sn-console">
               <div class="sn-console-card">
@@ -1311,7 +1324,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/snooker-flow.js?v=20261211-handicap"></script>
     <script src="./js/snooker-dialog.js?v=20261216a"></script>
     <script src="./js/snooker-avatars.js?v=20261216b"></script>
-    <script src="./js/snooker-score.js?v=20261216b"></script>
+    <script src="./js/snooker-score.js?v=20261217b"></script>
 
 </body>
 </html>

@@ -268,6 +268,12 @@
 
   var BALL_DOT = { 1: '#e53935', 2: '#f5c518', 3: '#43a047', 4: '#8d3028', 5: '#2962ff', 6: '#f48fb1', 7: '#212121' }
 
+  function ballChip(points, label) {
+    return '<span class="ev-row"><span class="ev-chip"><span class="ev-dot" style="background:' +
+      (BALL_DOT[points] || '#999') + ';"></span>' +
+      (label ? '<b>' + esc(label) + '</b> ' : '') + '+' + points + '</span></span>'
+  }
+
   function renderM2() {
     var cur = state.snCur
     el('sn-frame-label').textContent = '第 ' + (state.snFrames.length + 1) + ' 局'
@@ -283,7 +289,7 @@
     el('sn-over').classList.toggle('ms-hidden', stats.gap <= stats.remaining)
     var reds = el('sn-reds')
     if (reds.options.length !== state.redCount + 1) {
-      reds.replaceChildren()
+      reds.options.length = 0
       for (var i = 0; i <= state.redCount; i++) {
         reds.add(new Option(String(i), String(i)))
       }
@@ -305,11 +311,19 @@
       panel.disabled = state.readOnly
       panel.classList.toggle('active', active)
       panel.setAttribute('aria-pressed', String(active))
-      el('sn-tip-' + key).textContent = active ? '加分中' : (state.readOnly ? '' : '点击切换')
+      el('sn-tip-' + key).textContent = active ? '当前击球' : (state.readOnly ? '' : '点击切换')
     })
     document.querySelectorAll('.ball-btn, .foul-btn').forEach(function (btn) {
       btn.disabled = state.readOnly
     })
+    // 按击球方归档进球，完整流水仍保留换手、罚分和余红修正。
+    var pots = { A: [], B: [] }
+    cur.events.forEach(function (event) {
+      if (event.type !== 'pot' || !pots[event.side]) return
+      pots[event.side].push(ballChip(event.pts))
+    })
+    el('sn-pots-a').innerHTML = pots.A.join('') || '<span class="eventlog-empty">暂无进球</span>'
+    el('sn-pots-b').innerHTML = pots.B.join('') || '<span class="eventlog-empty">暂无进球</span>'
     var box = el('sn-events')
     if (!cur.events.length) {
       box.innerHTML = '<div class="eventlog-empty">本局暂无记录</div>'
@@ -325,8 +339,7 @@
           return '<span class="ev-row"><span class="ev-chip"><b>' + esc(nameOf(foulRecipient(ev))) + '</b>' +
             '<span class="ev-foul">犯 +' + ev.pts + '</span></span></span>'
         }
-        return '<span class="ev-row"><span class="ev-chip"><span class="ev-dot" style="background:' +
-          (BALL_DOT[ev.pts] || '#999') + ';"></span><b>' + esc(nameOf(ev.side)) + '</b>+' + ev.pts + '</span></span>'
+        return ballChip(ev.pts, nameOf(ev.side))
       }).join('')
     }
     el('sn-frames').innerHTML = state.snFrames.map(function (f, i) {
@@ -350,8 +363,8 @@
   }
 
   function afterChange(immediate) {
-    renderAll()
     queueSync(immediate)
+    renderAll()
   }
 
   /* ---------- 模式一 ---------- */
@@ -657,8 +670,7 @@
       el('setup').classList.add('ms-hidden')
       el('scoring').classList.remove('ms-hidden')
       state.snCur = flow.newFrame(0, state.handicap)
-      renderAll()
-      queueSync(true)
+      afterChange(true)
     })
 
     el('flip-a').addEventListener('click', function () { addWin('A') })
