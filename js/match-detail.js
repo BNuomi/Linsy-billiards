@@ -372,7 +372,7 @@
     el('md-snooker-sticky-score-a').textContent = String(sa)
     el('md-snooker-sticky-score-b').textContent = String(sb)
     el('md-snooker-sticky-frame').textContent = '第 ' + (completedFrames + 1) + ' 局'
-    el('md-snooker-sticky-meta').textContent = '局分 ' + (Number(frameScores[a]) || 0) + ' : ' + (Number(frameScores[b]) || 0)
+    el('md-snooker-sticky-meta').textContent = '局分 ' + (Number(frameScores[a]) || 0) + ' : ' + (Number(frameScores[b]) || 0) + ' · 余红 ' + frameStats.reds
     box.innerHTML =
       '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
         avatar(a) +
@@ -384,6 +384,7 @@
       '<div class="md-snooker-live-center">' +
         '<div class="md-snooker-live-metric">剩余分<strong>' + frameStats.remaining + '</strong></div>' +
         '<div class="md-snooker-live-metric">分差<strong>' + frameStats.gap + '</strong></div>' +
+        '<div class="md-snooker-live-metric">余红<strong>' + frameStats.reds + '</strong></div>' +
       '</div>' +
       '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
         avatar(b) +

@@ -1752,6 +1752,34 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           body[data-match-game="snooker"] .md-snooker-score-head { margin-bottom: 58px; }
           body[data-match-game="snooker"] .md-snooker-live-score { font-size: 56px; }
         }
+        @media (orientation: portrait) and (min-width: 641px) {
+          .md-snooker-sticky {
+            min-height: 86px;
+            padding: 9px 16px;
+          }
+          .md-snooker-sticky-avatar { flex-basis: 64px; width: 64px; height: 64px; }
+          .md-snooker-sticky-player > strong { font-size: 48px; }
+          .md-snooker-sticky-context strong { font-size: 20px; }
+          .md-snooker-sticky-context span { font-size: 14px; }
+        }
+        @media (orientation: landscape) and (min-width: 1000px) {
+          .md-snooker-sticky {
+            min-height: 82px;
+            padding: 8px 18px;
+          }
+          .md-snooker-sticky-avatar { flex-basis: 62px; width: 62px; height: 62px; }
+          .md-snooker-sticky-player > strong { font-size: 48px; }
+          .md-snooker-sticky-name { font-size: 18px; }
+          .md-snooker-sticky-context strong { font-size: 20px; }
+          .md-snooker-sticky-context span { font-size: 14px; }
+        }
+        @media (min-width: 1200px) and (min-height: 700px) {
+          body[data-match-game="snooker"] .md-snooker-live-card { min-height: 360px; }
+          body[data-match-game="snooker"] .md-snooker-live-score { font-size: clamp(72px, 8vw, 150px); }
+          body[data-match-game="snooker"] .md-snooker-live-avatar { width: 112px; height: 112px; top: -64px; }
+          body[data-match-game="snooker"] .md-snooker-live-card:first-child .md-snooker-live-avatar { left: 28px; }
+          body[data-match-game="snooker"] .md-snooker-live-card:last-child .md-snooker-live-avatar { right: 28px; }
+        }
       </style>
 
       <!-- Footer -->
@@ -1776,7 +1804,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261225-watch8"></script>
+    <script src="./js/match-detail.js?v=20261225-watch9"></script>
 
 </body>
 </html>
