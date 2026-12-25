@@ -1325,6 +1325,19 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .md-frame-seq { font-family: var(--font-mono); font-size: 13px; color: var(--muted-foreground); font-weight: 700; }
         .md-frame-winner { font-size: 14px; font-weight: 600; color: var(--foreground); }
         .md-frame-detail { font-size: 12px; color: var(--muted-foreground); }
+        .md-frame-handicap,
+        .md-snooker-live-handicap {
+          display: inline-flex;
+          align-items: center;
+          width: fit-content;
+          padding: 2px 8px;
+          border: 1px solid var(--score-accent, var(--primary));
+          border-radius: 999px;
+          color: var(--score-accent, var(--primary));
+          font-size: 11px;
+          font-weight: 750;
+          white-space: nowrap;
+        }
         .md-frame-clear {
           display: inline-flex; align-items: center; gap: 4px;
           padding: 2px 8px; border-radius: 999px;
@@ -1718,6 +1731,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         body[data-match-game="snooker"] .md-snooker-live-card:last-child .md-snooker-live-avatar { right: 18px; }
         body[data-match-game="snooker"] .md-snooker-live-avatar--empty { display: flex; align-items: center; justify-content: center; color: var(--score-accent); font-size: 36px; font-weight: 800; }
         body[data-match-game="snooker"] .md-snooker-live-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 2.3vw, 27px); font-weight: 750; }
+        body[data-match-game="snooker"] .md-snooker-live-handicap { margin-top: -2px; }
         body[data-match-game="snooker"] .md-snooker-live-score { color: var(--score-accent); font-size: clamp(40px, 10vw, 136px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .98; }
         body[data-match-game="snooker"] .md-snooker-live-state { min-height: 20px; padding: 3px 9px; border-radius: 20px; color: var(--score-muted); font-size: 12px; font-weight: 650; }
         body[data-match-game="snooker"] .md-snooker-live-card.is-active .md-snooker-live-state { background: var(--score-accent); color: var(--score-deep); font-weight: 800; }
@@ -1804,7 +1818,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261225-watch12"></script>
+    <script src="./js/match-detail.js?v=20261225-watch13"></script>
 
 </body>
 </html>

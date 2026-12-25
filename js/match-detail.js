@@ -183,6 +183,9 @@
     var BALL_CLS = { 1: 'red', 2: 'yellow', 3: 'green', 4: 'brown', 5: 'blue', 6: 'pink', 7: 'black' }
     var rows = (frames || []).map(function (f) {
       var detail = ''
+      var handicap = f.handicap && (f.handicap.side === 'A' || f.handicap.side === 'B')
+        ? '让 ' + (Number(f.handicap.points) || 0) + ' 分'
+        : ''
       if (match.mode === 2 && typeof f.score_winner === 'number') {
         detail = f.score_winner + ' : ' + f.score_loser
       }
@@ -223,7 +226,7 @@
         '<div class="md-frame-row">' +
           '<span class="md-frame-seq">第 ' + f.seq + ' 局</span>' +
           '<span class="md-frame-winner">' + U.escapeHtml(nameOf(members, f.winner)) + '</span>' +
-          '<span></span>' +
+          (handicap ? '<span class="md-frame-handicap">' + handicap + '</span>' : '<span></span>') +
           (detail ? '<strong class="md-frame-score">' + detail + '</strong>' : '<span></span>') +
         '</div>' + flow +
       '</div>'
@@ -352,6 +355,11 @@
     el('md-snooker-frame-score-b').textContent = String(Number(frameScores[b]) || 0)
     el('md-snooker-frame-label').textContent = '第 ' + (completedFrames + 1) + ' 局'
     el('md-snooker-frame-meta').textContent = '抢 ' + (Number(match.best_of) || 1) + ' · ' + (Number(match.red_count) || 15) + ' 红'
+    function handicapFor(side) {
+      return current.handicap && current.handicap.side === side
+        ? '<span class="md-snooker-live-handicap">让 ' + U.escapeHtml(String(Number(current.handicap.points) || 0)) + ' 分</span>'
+        : ''
+    }
     function eventHtml(side) {
       return events.filter(function (event) { return event.type === 'pot' && event.side === side })
         .map(function (event) {
@@ -382,6 +390,7 @@
       '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
         avatar(a) +
         '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, a)) + '</div>' +
+        handicapFor('A') +
         '<div class="md-snooker-live-score">' + sa + '</div>' +
         '<div class="md-snooker-live-state">' + (active === 'A' ? '当前击球' : '等待击球') + '</div>' +
         '<div class="md-snooker-live-events">' + eventHtml('A') + '</div>' +
@@ -394,6 +403,7 @@
       '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
         avatar(b) +
         '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, b)) + '</div>' +
+        handicapFor('B') +
         '<div class="md-snooker-live-score">' + sb + '</div>' +
         '<div class="md-snooker-live-state">' + (active === 'B' ? '当前击球' : '等待击球') + '</div>' +
         '<div class="md-snooker-live-events">' + eventHtml('B') + '</div>' +
@@ -464,6 +474,7 @@
             winner: frame.w === 'A' ? ids[0] : ids[1],
             score_winner: Math.max(Number(frame.sa) || 0, Number(frame.sb) || 0),
             score_loser: Math.min(Number(frame.sa) || 0, Number(frame.sb) || 0),
+            handicap: frame.handicap || null,
             events: events
           }
         }) : []
