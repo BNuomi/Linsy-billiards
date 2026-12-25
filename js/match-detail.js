@@ -195,12 +195,12 @@
           var playerRuns = runs.filter(function (run) {
             return run.player === side || run.player === player.id
           })
-          var highBreak = playerRuns.reduce(function (max, run) {
-            return Math.max(max, Number(run.points) || 0)
-          }, 0)
-          var highlights = highBreak > 0
-            ? '<strong class="md-flow-break" aria-label="单杆高分 ' + highBreak + ' 分">单杆高分 ' + highBreak + ' 分</strong>'
-            : ''
+          var highlights = playerRuns.filter(function (run) {
+            return Number(run.points) > 20
+          }).map(function (run) {
+            var points = Number(run.points)
+            return '<strong class="md-flow-break" aria-label="单杆 ' + points + ' 分">单杆 ' + points + ' 分</strong>'
+          }).join('')
           var chips = events.filter(function (event) {
             return event.player === player.id
           }).map(function (event) {
