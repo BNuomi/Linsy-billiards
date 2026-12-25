@@ -368,7 +368,19 @@
   }
 
   function render(data) {
-    var match = data.match || {}
+    var match = data && data.match
+    if (!match || !match._id) {
+      document.body.removeAttribute('data-match-game')
+      document.body.dataset.watchMode = '0'
+      el('md-title').textContent = '对战详情'
+      el('md-subtitle').textContent = '当前无法读取该对局数据'
+      el('md-status').innerHTML = ''
+      ;['md-players-section', 'md-snooker-live', 'md-frames-section', 'md-rounds-section', 'md-logs-section']
+        .forEach(function (id) { el(id).style.display = 'none' })
+      stopWatch()
+      showError('对局详情暂不可用，请稍后重试')
+      return
+    }
     var members = data.members || {}
     state.lastStatus = match.status || ''
     document.body.dataset.watchMode = match.status === 'ongoing' ? '1' : '0'
