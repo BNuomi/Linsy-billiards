@@ -1037,8 +1037,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .sn-theme { font-size: 17px; }
         }
 
-        /* 竖屏记分台：局分在名称上方，头像悬停在选手卡内侧。 */
-        @media (min-width: 900px) {
+        /* 大屏记分台：横版、竖版和电子板统一使用交错头像与内收选手名。 */
+        @media (min-width: 600px) {
           .score-head .sh-team {
             flex-direction: column;
             align-items: center;
@@ -1049,18 +1049,18 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .score-head .sh-team--b { flex-direction: column; }
           .score-head .sh-score { order: 0; }
           .score-head .sh-name { order: 1; font-size: 20px; }
-          .sn-cur-head { align-items: stretch; padding-top: 10vh; }
+          .sn-cur-head { align-items: stretch; padding-top: 78px; }
           .sn-player { position: relative; }
           .sn-player > .sn-avatar {
             position: absolute;
             z-index: 3;
-            top: -10vh;
+            top: -66px;
             min-height: 0;
-            width: 150px;
+            width: 128px;
             margin: 0;
           }
-          .sn-player:first-child > .sn-avatar { right: 4vw; }
-          .sn-player:last-child > .sn-avatar { left: 4vw; }
+          .sn-player:first-child > .sn-avatar { left: 12px; right: auto; }
+          .sn-player:last-child > .sn-avatar { right: 12px; left: auto; }
           .sn-player:first-child > .sn-side {
             align-items: flex-end;
             text-align: right;
@@ -1074,6 +1074,10 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           .sn-player:first-child > .sn-pots { text-align: right; }
           .sn-player:last-child > .sn-pots { text-align: left; }
           .sn-player .sn-pots-list { text-align: inherit; }
+        }
+
+        @media (max-width: 599px) {
+          .sn-cur-head { padding-top: 0; }
         }
 
         .picker-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9998; background: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; padding: 20px; }
