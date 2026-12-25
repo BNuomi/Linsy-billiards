@@ -191,11 +191,13 @@
       if (events.length) {
         var runs = window.SnookerFlow.scoringBreaks(events).all
         flow = '<div class="md-snooker-flow">' + players.map(function (player, index) {
-          var highlights = runs.filter(function (run) {
-            return run.player === player.id && run.points > 20
-          }).map(function (run) {
-            return '<strong class="md-flow-break" aria-label="单杆 ' + run.points + ' 分">+' + run.points + '</strong>'
-          }).join('')
+          var playerRuns = runs.filter(function (run) { return run.player === player.id })
+          var highBreak = playerRuns.reduce(function (max, run) {
+            return Math.max(max, Number(run.points) || 0)
+          }, 0)
+          var highlights = highBreak > 0
+            ? '<strong class="md-flow-break" aria-label="单杆高分 ' + highBreak + ' 分">单杆高分 ' + highBreak + ' 分</strong>'
+            : ''
           var chips = events.filter(function (event) {
             return event.player === player.id
           }).map(function (event) {
