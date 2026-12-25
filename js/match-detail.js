@@ -340,8 +340,15 @@
           return '<span class="md-flow-chip"><b class="md-flow-chip__pts">+' + U.escapeHtml(String(event.pts)) + '</b></span>'
         }).join('') || '<span class="md-frame-detail">暂无进球</span>'
     }
+    function avatar(id) {
+      var value = members[id] && members[id].avatar
+      return typeof value === 'string' && (/^https:\/\//.test(value) || /^data:image\//.test(value))
+        ? '<img class="md-snooker-live-avatar" src="' + U.escapeHtml(value) + '" alt="' + U.escapeHtml(nameOf(members, id)) + '头像">'
+        : '<div class="md-snooker-live-avatar md-snooker-live-avatar--empty">' + U.escapeHtml(nameOf(members, id).slice(0, 1)) + '</div>'
+    }
     box.innerHTML =
       '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
+        avatar(a) +
         '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, a)) + '</div>' +
         '<div class="md-snooker-live-score">' + sa + '</div>' +
         '<div class="md-snooker-live-state">' + (active === 'A' ? '当前击球' : '等待击球') + '</div>' +
@@ -404,7 +411,6 @@
     // 积分流水（仅已结束展示）
     if (match.status === 'ongoing' && match.game_type === 'snooker') {
       el('md-players-section').style.display = 'none'
-      el('md-frames-section').style.display = 'none'
     }
 
     if (match.status === 'finished' && (data.logs || []).length) {
