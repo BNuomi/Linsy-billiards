@@ -363,7 +363,8 @@
     function eventHtml(side) {
       return events.filter(function (event) { return event.type === 'pot' && event.side === side })
         .map(function (event) {
-          return '<span class="md-flow-chip"><b class="md-flow-chip__pts">+' + U.escapeHtml(String(event.pts)) + '</b></span>'
+          var ball = BALL_CLS[event.pts] || 'red'
+          return '<span class="md-snooker-pot"><i class="md-flow-chip__dot md-flow-chip__dot--' + ball + '"></i><b>+' + U.escapeHtml(String(event.pts)) + '</b></span>'
         }).join('') || '<span class="md-frame-detail">暂无进球</span>'
     }
     function avatar(id) {
@@ -387,26 +388,30 @@
     el('md-snooker-sticky-frame').textContent = '第 ' + (completedFrames + 1) + ' 局'
     el('md-snooker-sticky-meta').textContent = '局分 ' + (Number(frameScores[a]) || 0) + ' : ' + (Number(frameScores[b]) || 0) + ' · 余红 ' + frameStats.reds
     box.innerHTML =
-      '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
-        avatar(a) +
-        '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, a)) + '</div>' +
-        handicapFor('A') +
-        '<div class="md-snooker-live-score">' + sa + '</div>' +
-        '<div class="md-snooker-live-state">' + (active === 'A' ? '当前击球' : '等待击球') + '</div>' +
-        '<div class="md-snooker-live-events">' + eventHtml('A') + '</div>' +
+      '<div class="md-snooker-live-player">' +
+        '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
+          avatar(a) +
+          '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, a)) + '</div>' +
+          handicapFor('A') +
+          '<div class="md-snooker-live-score">' + sa + '</div>' +
+          '<div class="md-snooker-live-state">' + (active === 'A' ? '当前击球' : '等待击球') + '</div>' +
+        '</div>' +
+        '<section class="md-snooker-live-pots" aria-label="' + U.escapeHtml(nameOf(members, a)) + '本局进球"><h3>本局进球</h3><div>' + eventHtml('A') + '</div></section>' +
       '</div>' +
       '<div class="md-snooker-live-center">' +
         '<div class="md-snooker-live-metric">剩余分<strong>' + frameStats.remaining + '</strong></div>' +
         '<div class="md-snooker-live-metric">分差<strong>' + frameStats.gap + '</strong></div>' +
         '<div class="md-snooker-live-metric">余红<strong>' + frameStats.reds + '</strong></div>' +
       '</div>' +
-      '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
-        avatar(b) +
-        '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, b)) + '</div>' +
-        handicapFor('B') +
-        '<div class="md-snooker-live-score">' + sb + '</div>' +
-        '<div class="md-snooker-live-state">' + (active === 'B' ? '当前击球' : '等待击球') + '</div>' +
-        '<div class="md-snooker-live-events">' + eventHtml('B') + '</div>' +
+      '<div class="md-snooker-live-player md-snooker-live-player--b">' +
+        '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
+          avatar(b) +
+          '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, b)) + '</div>' +
+          handicapFor('B') +
+          '<div class="md-snooker-live-score">' + sb + '</div>' +
+          '<div class="md-snooker-live-state">' + (active === 'B' ? '当前击球' : '等待击球') + '</div>' +
+        '</div>' +
+        '<section class="md-snooker-live-pots" aria-label="' + U.escapeHtml(nameOf(members, b)) + '本局进球"><h3>本局进球</h3><div>' + eventHtml('B') + '</div></section>' +
       '</div>'
     section.style.display = ''
     syncSnookerSticky()
