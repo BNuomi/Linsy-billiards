@@ -1216,6 +1216,22 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
         <section class="section md-snooker-live-section" id="md-snooker-live" style="display:none;">
           <div class="section-eyebrow">本局记分</div>
+          <div class="md-snooker-sticky" id="md-snooker-sticky" aria-label="斯诺克比分悬浮栏">
+            <div class="md-snooker-sticky-player">
+              <span class="md-snooker-sticky-avatar" id="md-snooker-sticky-avatar-a"></span>
+              <span class="md-snooker-sticky-name" id="md-snooker-sticky-name-a"></span>
+              <strong id="md-snooker-sticky-score-a">0</strong>
+            </div>
+            <div class="md-snooker-sticky-context">
+              <strong id="md-snooker-sticky-frame">第 1 局</strong>
+              <span id="md-snooker-sticky-meta">局分 0 : 0</span>
+            </div>
+            <div class="md-snooker-sticky-player md-snooker-sticky-player--b">
+              <span class="md-snooker-sticky-avatar" id="md-snooker-sticky-avatar-b"></span>
+              <span class="md-snooker-sticky-name" id="md-snooker-sticky-name-b"></span>
+              <strong id="md-snooker-sticky-score-b">0</strong>
+            </div>
+          </div>
           <div class="md-snooker-score-head" id="md-snooker-score-head">
             <div><span>局分</span><strong id="md-snooker-frame-score-a">0</strong></div>
             <div class="md-snooker-score-context">
@@ -1596,6 +1612,76 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           line-height: 1;
           font-variant-numeric: tabular-nums;
         }
+        .md-snooker-sticky {
+          display: none;
+          position: fixed;
+          top: 53px;
+          left: 50%;
+          z-index: 40;
+          width: min(1180px, calc(100% - 24px));
+          min-height: 52px;
+          transform: translateX(-50%);
+          align-items: stretch;
+          gap: 8px;
+          padding: 6px 10px;
+          border: 1px solid var(--score-line);
+          border-radius: 0 0 14px 14px;
+          background: rgb(8 46 39 / .96);
+          box-shadow: 0 8px 24px rgb(0 0 0 / .25);
+          color: var(--score-text);
+          backdrop-filter: blur(12px);
+        }
+        .md-snooker-sticky.is-visible { display: flex; }
+        .md-snooker-sticky-player {
+          display: flex;
+          flex: 1 1 0;
+          min-width: 0;
+          align-items: center;
+          gap: 8px;
+        }
+        .md-snooker-sticky-player--b { flex-direction: row-reverse; }
+        .md-snooker-sticky-avatar {
+          display: inline-flex;
+          flex: 0 0 38px;
+          width: 38px;
+          height: 38px;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid var(--score-line);
+          border-radius: 9px;
+          background: var(--score-deep);
+          color: var(--score-accent);
+          font-size: 18px;
+          font-weight: 800;
+          overflow: hidden;
+        }
+        .md-snooker-sticky-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .md-snooker-sticky-name {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-weight: 750;
+        }
+        .md-snooker-sticky-player > strong {
+          margin-left: auto;
+          color: var(--score-accent);
+          font-size: 28px;
+          line-height: 1;
+          font-variant-numeric: tabular-nums;
+        }
+        .md-snooker-sticky-player--b > strong { margin-left: 0; margin-right: auto; }
+        .md-snooker-sticky-context {
+          display: flex;
+          flex: 0 0 18%;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          color: var(--score-muted);
+          text-align: center;
+        }
+        .md-snooker-sticky-context strong { color: var(--score-text); font-size: 14px; }
+        .md-snooker-sticky-context span { font-size: 11px; }
         .md-snooker-score-context strong {
           display: block;
           color: var(--score-text);
@@ -1649,6 +1735,10 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         }
         body[data-match-game="snooker"] .md-frame-row { min-height: 56px; }
         @media (max-width: 640px) {
+          .md-snooker-sticky { width: 100%; border-radius: 0; padding: 5px 8px; }
+          .md-snooker-sticky-name { display: none; }
+          .md-snooker-sticky-player > strong { font-size: 24px; }
+          .md-snooker-sticky-context { flex-basis: 27%; }
           body[data-match-game="snooker"] .md-snooker-live-section { border-radius: 14px; }
           body[data-match-game="snooker"] .md-snooker-live { display: block; }
           body[data-match-game="snooker"] .md-snooker-live-center { width: 100%; margin: 8px 0; flex-direction: row; }
@@ -1685,7 +1775,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261225-watch6"></script>
+    <script src="./js/match-detail.js?v=20261225-watch7"></script>
 
 </body>
 </html>

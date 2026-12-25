@@ -330,6 +330,7 @@
     var box = el('md-snooker-live-content')
     if (match.status !== 'ongoing' || !match.progress || !match.progress.snCur) {
       section.style.display = 'none'
+      el('md-snooker-sticky').classList.remove('is-visible')
       return
     }
     var current = match.progress.snCur
@@ -357,6 +358,20 @@
         ? '<img class="md-snooker-live-avatar" src="' + U.escapeHtml(value) + '" alt="' + U.escapeHtml(nameOf(members, id)) + '头像">'
         : '<div class="md-snooker-live-avatar md-snooker-live-avatar--empty">' + U.escapeHtml(nameOf(members, id).slice(0, 1)) + '</div>'
     }
+    function stickyAvatar(id) {
+      var value = members[id] && members[id].avatar
+      return typeof value === 'string' && (/^https:\/\//.test(value) || /^data:image\//.test(value))
+        ? '<img src="' + U.escapeHtml(value) + '" alt="' + U.escapeHtml(nameOf(members, id)) + '头像">'
+        : U.escapeHtml(nameOf(members, id).slice(0, 1))
+    }
+    el('md-snooker-sticky-avatar-a').innerHTML = stickyAvatar(a)
+    el('md-snooker-sticky-avatar-b').innerHTML = stickyAvatar(b)
+    el('md-snooker-sticky-name-a').textContent = nameOf(members, a)
+    el('md-snooker-sticky-name-b').textContent = nameOf(members, b)
+    el('md-snooker-sticky-score-a').textContent = String(sa)
+    el('md-snooker-sticky-score-b').textContent = String(sb)
+    el('md-snooker-sticky-frame').textContent = '第 ' + (completedFrames + 1) + ' 局'
+    el('md-snooker-sticky-meta').textContent = '局分 ' + (Number(frameScores[a]) || 0) + ' : ' + (Number(frameScores[b]) || 0)
     box.innerHTML =
       '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
         avatar(a) +
@@ -377,6 +392,7 @@
         '<div class="md-snooker-live-events">' + eventHtml('B') + '</div>' +
       '</div>'
     section.style.display = ''
+    syncSnookerSticky()
   }
 
   function render(data) {
@@ -489,6 +505,14 @@
     }
   }
 
+  function syncSnookerSticky() {
+    var sticky = el('md-snooker-sticky')
+    var section = el('md-snooker-live')
+    if (!sticky || !section || section.style.display === 'none') return
+    var rect = section.getBoundingClientRect()
+    sticky.classList.toggle('is-visible', rect.top <= 53 && rect.bottom > 140)
+  }
+
   function startWatch() {
     if (state.timer) return
     state.watch = true
@@ -520,6 +544,8 @@
     var retry = el('md-retry')
     if (retry) retry.addEventListener('click', function () { load(false) })
     load(false)
+    window.addEventListener('scroll', syncSnookerSticky, { passive: true })
+    window.addEventListener('resize', syncSnookerSticky)
     // 页面隐藏时停止轮询，回到前台时若是观看模式则立即同步一次
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
