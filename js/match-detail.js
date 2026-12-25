@@ -364,6 +364,7 @@
         '<div class="md-snooker-live-metric">余红<strong>' + (current.reds != null ? current.reds : '-') + '</strong></div>' +
       '</div>' +
       '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
+        avatar(b) +
         '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, b)) + '</div>' +
         '<div class="md-snooker-live-score">' + sb + '</div>' +
         '<div class="md-snooker-live-state">' + (active === 'B' ? '当前击球' : '等待击球') + '</div>' +
