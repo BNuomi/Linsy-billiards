@@ -219,7 +219,7 @@
           '<span class="md-frame-seq">第 ' + f.seq + ' 局</span>' +
           '<span class="md-frame-winner">' + U.escapeHtml(nameOf(members, f.winner)) + '</span>' +
           '<span></span>' +
-          (detail ? '<span class="md-frame-detail">' + detail + '</span>' : '<span></span>') +
+          (detail ? '<strong class="md-frame-score">' + detail + '</strong>' : '<span></span>') +
         '</div>' + flow +
       '</div>'
     }).join('')
@@ -339,6 +339,12 @@
     var sb = Number(current.sb) || 0
     var active = current.active === 'B' ? 'B' : 'A'
     var events = Array.isArray(current.events) ? current.events : []
+    var frameScores = match.frame_score || {}
+    var completedFrames = Array.isArray(match.progress.snFrames) ? match.progress.snFrames.length : 0
+    el('md-snooker-frame-score-a').textContent = String(Number(frameScores[a]) || 0)
+    el('md-snooker-frame-score-b').textContent = String(Number(frameScores[b]) || 0)
+    el('md-snooker-frame-label').textContent = '第 ' + (completedFrames + 1) + ' 局'
+    el('md-snooker-frame-meta').textContent = '抢 ' + (Number(match.best_of) || 1) + ' · ' + (Number(match.red_count) || 15) + ' 红'
     function eventHtml(side) {
       return events.filter(function (event) { return event.type === 'pot' && event.side === side })
         .map(function (event) {

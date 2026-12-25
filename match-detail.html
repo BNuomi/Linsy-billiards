@@ -1216,6 +1216,14 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
         <section class="section md-snooker-live-section" id="md-snooker-live" style="display:none;">
           <div class="section-eyebrow">本局记分</div>
+          <div class="md-snooker-score-head" id="md-snooker-score-head">
+            <div><span>局分</span><strong id="md-snooker-frame-score-a">0</strong></div>
+            <div class="md-snooker-score-context">
+              <strong id="md-snooker-frame-label">第 1 局</strong>
+              <span id="md-snooker-frame-meta">抢 3 · 10 红</span>
+            </div>
+            <div><span>局分</span><strong id="md-snooker-frame-score-b">0</strong></div>
+          </div>
           <div class="md-snooker-live" id="md-snooker-live-content"></div>
         </section>
 
@@ -1562,16 +1570,48 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         body[data-match-game="snooker"] .md-snooker-live-section > .section-eyebrow {
           display: none;
         }
+        .md-snooker-score-head {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-height: 64px;
+          margin-bottom: 74px;
+          padding: 10px clamp(12px, 4vw, 42px);
+          border: 1px solid var(--score-line);
+          border-radius: 14px;
+          background: var(--score-deep);
+          text-align: center;
+        }
+        .md-snooker-score-head > div { flex: 1 1 0; }
+        .md-snooker-score-head > div > span,
+        .md-snooker-score-context span {
+          display: block;
+          color: var(--score-muted);
+          font-size: 12px;
+        }
+        .md-snooker-score-head > div > strong {
+          display: block;
+          color: var(--score-accent);
+          font-size: clamp(28px, 4vw, 42px);
+          line-height: 1;
+          font-variant-numeric: tabular-nums;
+        }
+        .md-snooker-score-context strong {
+          display: block;
+          color: var(--score-text);
+          font-size: clamp(16px, 2vw, 22px);
+        }
         body[data-match-game="snooker"] .md-snooker-live {
           display: flex;
           align-items: stretch;
           gap: 10px;
         }
         body[data-match-game="snooker"] .md-snooker-live-card {
+          position: relative;
           flex: 1 1 0;
           min-width: 0;
           min-height: clamp(156px, 23vw, 280px);
-          padding: clamp(12px, 2vw, 24px);
+          padding: 58px clamp(12px, 2vw, 24px) clamp(12px, 2vw, 24px);
           border: 4px solid var(--score-line);
           border-radius: 18px;
           background: linear-gradient(155deg, var(--score-panel), var(--score-surface));
@@ -1587,7 +1627,9 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           background: linear-gradient(155deg, var(--score-active-panel), var(--score-surface));
           box-shadow: 0 0 0 2px var(--score-accent), inset 0 0 28px var(--score-active-glow);
         }
-        body[data-match-game="snooker"] .md-snooker-live-avatar { width: 82px; height: 82px; margin: 0 auto 8px; border-radius: 14px; object-fit: cover; background: var(--score-deep); border: 1px solid var(--score-line); }
+        body[data-match-game="snooker"] .md-snooker-live-avatar { position: absolute; top: -54px; width: 92px; height: 92px; margin: 0; border-radius: 14px; object-fit: cover; background: var(--score-deep); border: 1px solid var(--score-line); z-index: 2; }
+        body[data-match-game="snooker"] .md-snooker-live-card:first-child .md-snooker-live-avatar { left: 18px; }
+        body[data-match-game="snooker"] .md-snooker-live-card:last-child .md-snooker-live-avatar { right: 18px; }
         body[data-match-game="snooker"] .md-snooker-live-avatar--empty { display: flex; align-items: center; justify-content: center; color: var(--score-accent); font-size: 36px; font-weight: 800; }
         body[data-match-game="snooker"] .md-snooker-live-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 2.3vw, 27px); font-weight: 750; }
         body[data-match-game="snooker"] .md-snooker-live-score { color: var(--score-accent); font-size: clamp(40px, 10vw, 136px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .98; }
@@ -1597,12 +1639,26 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         body[data-match-game="snooker"] .md-snooker-live-center { flex: 0 0 19%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
         body[data-match-game="snooker"] .md-snooker-live-metric { width: 100%; padding: 10px 4px; border: 1px solid var(--score-line); border-radius: 14px; background: var(--score-surface); color: var(--score-muted); text-align: center; }
         body[data-match-game="snooker"] .md-snooker-live-metric strong { display: block; color: var(--score-text); font-size: clamp(20px, 3vw, 35px); line-height: 1.05; }
+        body[data-match-game="snooker"] .md-frame-score {
+          color: var(--score-text);
+          font-size: clamp(20px, 3vw, 34px);
+          font-weight: 800;
+          line-height: 1;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+        body[data-match-game="snooker"] .md-frame-row { min-height: 56px; }
         @media (max-width: 640px) {
           body[data-match-game="snooker"] .md-snooker-live-section { border-radius: 14px; }
           body[data-match-game="snooker"] .md-snooker-live { display: block; }
           body[data-match-game="snooker"] .md-snooker-live-center { width: 100%; margin: 8px 0; flex-direction: row; }
           body[data-match-game="snooker"] .md-snooker-live-metric { flex: 1; }
           body[data-match-game="snooker"] .md-snooker-live-card { min-height: 156px; border-radius: 12px; padding: 12px; }
+          body[data-match-game="snooker"] .md-snooker-live-card { padding-top: 54px; }
+          body[data-match-game="snooker"] .md-snooker-live-avatar { width: 76px; height: 76px; top: -44px; }
+          body[data-match-game="snooker"] .md-snooker-live-card:first-child .md-snooker-live-avatar { left: 12px; }
+          body[data-match-game="snooker"] .md-snooker-live-card:last-child .md-snooker-live-avatar { right: 12px; }
+          body[data-match-game="snooker"] .md-snooker-score-head { margin-bottom: 58px; }
           body[data-match-game="snooker"] .md-snooker-live-score { font-size: 56px; }
         }
       </style>
@@ -1629,7 +1685,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261225-watch5"></script>
+    <script src="./js/match-detail.js?v=20261225-watch6"></script>
 
 </body>
 </html>
