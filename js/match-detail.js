@@ -320,6 +320,11 @@
     el('md-logs-section').style.display = ''
   }
 
+  function showError(message) {
+    el('md-error-text').textContent = message || '加载失败，请稍后重试'
+    el('md-error').style.display = ''
+  }
+
   function renderSnookerLive(match, members) {
     var section = el('md-snooker-live')
     var box = el('md-snooker-live-content')
