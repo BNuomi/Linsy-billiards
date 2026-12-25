@@ -1214,6 +1214,11 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           <div class="md-players" id="md-players"></div>
         </section>
 
+        <section class="section md-snooker-live-section" id="md-snooker-live" style="display:none;">
+          <div class="section-eyebrow">本局记分</div>
+          <div class="md-snooker-live" id="md-snooker-live-content"></div>
+        </section>
+
         <!-- 中八：逐局记录 -->
         <section class="section" id="md-frames-section" style="display:none;">
           <div class="section-eyebrow">逐局记录 <span id="md-clear-total" style="margin-left:8px;font-weight:400;color:var(--muted-foreground);font-size:12px;"></span></div>
@@ -1434,6 +1439,41 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
 
       <style>
+        body[data-match-game="snooker"] .md-snooker-live {
+          display: flex;
+          align-items: stretch;
+          gap: 12px;
+        }
+        .md-snooker-live-card {
+          flex: 1 1 0;
+          min-width: 0;
+          padding: 18px;
+          border: 3px solid var(--score-line);
+          border-radius: 16px;
+          background: linear-gradient(155deg, var(--score-panel), var(--score-surface));
+          color: var(--score-text);
+          text-align: center;
+        }
+        .md-snooker-live-card.is-active {
+          border-color: var(--score-accent);
+          box-shadow: 0 0 0 2px var(--score-accent), inset 0 0 28px var(--score-active-glow);
+        }
+        .md-snooker-live-name { font-size: 22px; font-weight: 800; }
+        .md-snooker-live-score { margin: 12px 0; color: var(--score-accent); font-size: clamp(48px, 8vw, 100px); font-weight: 800; line-height: 1; }
+        .md-snooker-live-state { display: inline-block; min-height: 22px; padding: 3px 10px; border-radius: 999px; color: var(--score-muted); font-size: 13px; }
+        .md-snooker-live-card.is-active .md-snooker-live-state { background: var(--score-accent); color: var(--score-deep); font-weight: 800; }
+        .md-snooker-live-events { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 26px; margin-top: 12px; }
+        .md-snooker-live-center { flex: 0 0 18%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
+        .md-snooker-live-metric { width: 100%; padding: 10px 4px; border: 1px solid var(--score-line); color: var(--score-muted); text-align: center; }
+        .md-snooker-live-metric strong { display: block; color: var(--score-text); font-size: 28px; }
+        @media (max-width: 640px) {
+          body[data-match-game="snooker"] .md-snooker-live { display: block; }
+          .md-snooker-live-center { width: 100%; margin: 8px 0; flex-direction: row; }
+          .md-snooker-live-metric { flex: 1; }
+          .md-snooker-live-card { padding: 12px; }
+          .md-snooker-live-score { font-size: 56px; }
+        }
+
         body[data-match-game="snooker"][data-watch-mode="1"] {
           background: var(--score-deep);
           color: var(--score-text);
@@ -1488,7 +1528,42 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         body[data-match-game="snooker"] .page-footer { --border: var(--score-line); --muted-foreground: var(--score-muted); }
 
         @media (orientation: portrait) and (min-width: 600px) {
-          body[data-match-game="snooker"][data-watch-mode="1"] {
+          body[data-match-game="snooker"] .md-snooker-live {
+          display: flex;
+          align-items: stretch;
+          gap: 12px;
+        }
+        .md-snooker-live-card {
+          flex: 1 1 0;
+          min-width: 0;
+          padding: 18px;
+          border: 3px solid var(--score-line);
+          border-radius: 16px;
+          background: linear-gradient(155deg, var(--score-panel), var(--score-surface));
+          color: var(--score-text);
+          text-align: center;
+        }
+        .md-snooker-live-card.is-active {
+          border-color: var(--score-accent);
+          box-shadow: 0 0 0 2px var(--score-accent), inset 0 0 28px var(--score-active-glow);
+        }
+        .md-snooker-live-name { font-size: 22px; font-weight: 800; }
+        .md-snooker-live-score { margin: 12px 0; color: var(--score-accent); font-size: clamp(48px, 8vw, 100px); font-weight: 800; line-height: 1; }
+        .md-snooker-live-state { display: inline-block; min-height: 22px; padding: 3px 10px; border-radius: 999px; color: var(--score-muted); font-size: 13px; }
+        .md-snooker-live-card.is-active .md-snooker-live-state { background: var(--score-accent); color: var(--score-deep); font-weight: 800; }
+        .md-snooker-live-events { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 26px; margin-top: 12px; }
+        .md-snooker-live-center { flex: 0 0 18%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
+        .md-snooker-live-metric { width: 100%; padding: 10px 4px; border: 1px solid var(--score-line); color: var(--score-muted); text-align: center; }
+        .md-snooker-live-metric strong { display: block; color: var(--score-text); font-size: 28px; }
+        @media (max-width: 640px) {
+          body[data-match-game="snooker"] .md-snooker-live { display: block; }
+          .md-snooker-live-center { width: 100%; margin: 8px 0; flex-direction: row; }
+          .md-snooker-live-metric { flex: 1; }
+          .md-snooker-live-card { padding: 12px; }
+          .md-snooker-live-score { font-size: 56px; }
+        }
+
+        body[data-match-game="snooker"][data-watch-mode="1"] {
           background: var(--score-deep);
           color: var(--score-text);
         }
@@ -1566,7 +1641,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261217-watch"></script>
+    <script src="./js/match-detail.js?v=20261217-watch2"></script>
 
 </body>
 </html>

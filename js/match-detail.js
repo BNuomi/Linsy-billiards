@@ -320,6 +320,46 @@
     el('md-logs-section').style.display = ''
   }
 
+  function renderSnookerLive(match, members) {
+    var section = el('md-snooker-live')
+    var box = el('md-snooker-live-content')
+    if (match.status !== 'ongoing' || !match.progress || !match.progress.snCur) {
+      section.style.display = 'none'
+      return
+    }
+    var current = match.progress.snCur
+    var ids = match.players || []
+    var a = ids[0] || '', b = ids[1] || ''
+    var sa = Number(current.sa) || 0
+    var sb = Number(current.sb) || 0
+    var active = current.active === 'B' ? 'B' : 'A'
+    var events = Array.isArray(current.events) ? current.events : []
+    function eventHtml(side) {
+      return events.filter(function (event) { return event.type === 'pot' && event.side === side })
+        .map(function (event) {
+          return '<span class="md-flow-chip"><b class="md-flow-chip__pts">+' + U.escapeHtml(String(event.pts)) + '</b></span>'
+        }).join('') || '<span class="md-frame-detail">暂无进球</span>'
+    }
+    box.innerHTML =
+      '<div class="md-snooker-live-card ' + (active === 'A' ? 'is-active' : '') + '">' +
+        '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, a)) + '</div>' +
+        '<div class="md-snooker-live-score">' + sa + '</div>' +
+        '<div class="md-snooker-live-state">' + (active === 'A' ? '当前击球' : '等待击球') + '</div>' +
+        '<div class="md-snooker-live-events">' + eventHtml('A') + '</div>' +
+      '</div>' +
+      '<div class="md-snooker-live-center">' +
+        '<div class="md-snooker-live-metric">分差<strong>' + Math.abs(sa - sb) + '</strong></div>' +
+        '<div class="md-snooker-live-metric">余红<strong>' + (current.reds != null ? current.reds : '-') + '</strong></div>' +
+      '</div>' +
+      '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
+        '<div class="md-snooker-live-name">' + U.escapeHtml(nameOf(members, b)) + '</div>' +
+        '<div class="md-snooker-live-score">' + sb + '</div>' +
+        '<div class="md-snooker-live-state">' + (active === 'B' ? '当前击球' : '等待击球') + '</div>' +
+        '<div class="md-snooker-live-events">' + eventHtml('B') + '</div>' +
+      '</div>'
+    section.style.display = ''
+  }
+
   function render(data) {
     var match = data.match || {}
     var members = data.members || {}
@@ -349,6 +389,8 @@
     el('md-subtitle').textContent = sub.join(' · ')
     el('md-status').innerHTML = statusBadge(match.status)
 
+    renderSnookerLive(match, members)
+
     // 选手区
     el('md-players-section').style.display = ''
     if (match.game_type === 'c8') {
@@ -360,6 +402,11 @@
     }
 
     // 积分流水（仅已结束展示）
+    if (match.status === 'ongoing' && match.game_type === 'snooker') {
+      el('md-players-section').style.display = 'none'
+      el('md-frames-section').style.display = 'none'
+    }
+
     if (match.status === 'finished' && (data.logs || []).length) {
       renderLogs(members, data.logs)
     } else {
