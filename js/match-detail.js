@@ -340,6 +340,7 @@
     var sb = Number(current.sb) || 0
     var active = current.active === 'B' ? 'B' : 'A'
     var events = Array.isArray(current.events) ? current.events : []
+    var frameStats = window.SnookerFlow.frameStats(current, Number(match.red_count) || 15)
     var frameScores = match.frame_score || {}
     var completedFrames = Array.isArray(match.progress.snFrames) ? match.progress.snFrames.length : 0
     el('md-snooker-frame-score-a').textContent = String(Number(frameScores[a]) || 0)
@@ -381,8 +382,8 @@
         '<div class="md-snooker-live-events">' + eventHtml('A') + '</div>' +
       '</div>' +
       '<div class="md-snooker-live-center">' +
-        '<div class="md-snooker-live-metric">分差<strong>' + Math.abs(sa - sb) + '</strong></div>' +
-        '<div class="md-snooker-live-metric">余红<strong>' + (current.reds != null ? current.reds : '-') + '</strong></div>' +
+        '<div class="md-snooker-live-metric">剩余分<strong>' + frameStats.remaining + '</strong></div>' +
+        '<div class="md-snooker-live-metric">分差<strong>' + frameStats.gap + '</strong></div>' +
       '</div>' +
       '<div class="md-snooker-live-card ' + (active === 'B' ? 'is-active' : '') + '">' +
         avatar(b) +

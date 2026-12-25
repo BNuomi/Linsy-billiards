@@ -1619,7 +1619,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           left: 50%;
           z-index: 40;
           width: min(1180px, calc(100% - 24px));
-          min-height: 52px;
+          min-height: 68px;
           transform: translateX(-50%);
           align-items: stretch;
           gap: 8px;
@@ -1642,9 +1642,9 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .md-snooker-sticky-player--b { flex-direction: row-reverse; }
         .md-snooker-sticky-avatar {
           display: inline-flex;
-          flex: 0 0 38px;
-          width: 38px;
-          height: 38px;
+          flex: 0 0 52px;
+          width: 52px;
+          height: 52px;
           align-items: center;
           justify-content: center;
           border: 1px solid var(--score-line);
@@ -1666,7 +1666,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         .md-snooker-sticky-player > strong {
           margin-left: auto;
           color: var(--score-accent);
-          font-size: 28px;
+          font-size: 38px;
           line-height: 1;
           font-variant-numeric: tabular-nums;
         }
@@ -1680,8 +1680,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
           color: var(--score-muted);
           text-align: center;
         }
-        .md-snooker-sticky-context strong { color: var(--score-text); font-size: 14px; }
-        .md-snooker-sticky-context span { font-size: 11px; }
+        .md-snooker-sticky-context strong { color: var(--score-text); font-size: 17px; }
+        .md-snooker-sticky-context span { font-size: 12px; }
         .md-snooker-score-context strong {
           display: block;
           color: var(--score-text);
@@ -1737,7 +1737,8 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         @media (max-width: 640px) {
           .md-snooker-sticky { width: 100%; border-radius: 0; padding: 5px 8px; }
           .md-snooker-sticky-name { display: none; }
-          .md-snooker-sticky-player > strong { font-size: 24px; }
+          .md-snooker-sticky-avatar { flex-basis: 44px; width: 44px; height: 44px; }
+          .md-snooker-sticky-player > strong { font-size: 32px; }
           .md-snooker-sticky-context { flex-basis: 27%; }
           body[data-match-game="snooker"] .md-snooker-live-section { border-radius: 14px; }
           body[data-match-game="snooker"] .md-snooker-live { display: block; }
@@ -1775,7 +1776,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261225-watch7"></script>
+    <script src="./js/match-detail.js?v=20261225-watch8"></script>
 
 </body>
 </html>
