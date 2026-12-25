@@ -191,7 +191,10 @@
       if (events.length) {
         var runs = window.SnookerFlow.scoringBreaks(events).all
         flow = '<div class="md-snooker-flow">' + players.map(function (player, index) {
-          var playerRuns = runs.filter(function (run) { return run.player === player.id })
+          var side = index === 0 ? 'A' : 'B'
+          var playerRuns = runs.filter(function (run) {
+            return run.player === side || run.player === player.id
+          })
           var highBreak = playerRuns.reduce(function (max, run) {
             return Math.max(max, Number(run.points) || 0)
           }, 0)
