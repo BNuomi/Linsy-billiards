@@ -403,7 +403,25 @@
     if (match.game_type === 'c8') {
       renderC8(el('md-players'), match, members, data.frames || [], data.shots || [])
     } else if (match.game_type === 'snooker') {
-      renderSnooker(el('md-players'), match, members, data.frames || [])
+      var snookerFrames = data.frames || []
+      var progressFrames = match.status === 'ongoing' && match.progress && Array.isArray(match.progress.snFrames)
+        ? match.progress.snFrames.map(function (frame, index) {
+          var ids = match.players || []
+          var events = Array.isArray(frame.events) ? frame.events.map(function (event) {
+            return Object.assign({}, event, {
+              player: event.player || (event.side === 'A' ? ids[0] : ids[1])
+            })
+          }) : []
+          return {
+            seq: index + 1,
+            winner: frame.w === 'A' ? ids[0] : ids[1],
+            score_winner: Math.max(Number(frame.sa) || 0, Number(frame.sb) || 0),
+            score_loser: Math.min(Number(frame.sa) || 0, Number(frame.sb) || 0),
+            events: events
+          }
+        }) : []
+      snookerFrames = snookerFrames.concat(progressFrames)
+      renderSnooker(el('md-players'), match, members, snookerFrames)
     } else if (match.game_type === 'nine_ball') {
       renderPursuit(el('md-players'), match, members, data.rounds || [])
     }
