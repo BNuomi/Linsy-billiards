@@ -1434,6 +1434,28 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
 
 
       <style>
+        body[data-match-game="snooker"][data-watch-mode="1"] {
+          background: var(--score-deep);
+          color: var(--score-text);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .page-footer {
+          background: var(--score-deep);
+          border-color: var(--score-line);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] #md-back-live {
+          display: none !important;
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .hero-section .btn-secondary {
+          background: var(--score-action);
+          color: var(--score-action-text);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .hero-section {
+          padding-bottom: 2vh;
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .section {
+          border-color: var(--score-line);
+        }
+
         body[data-match-game="snooker"] .page-container {
           --card: var(--score-surface);
           --foreground: var(--score-text);
@@ -1466,7 +1488,29 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
         body[data-match-game="snooker"] .page-footer { --border: var(--score-line); --muted-foreground: var(--score-muted); }
 
         @media (orientation: portrait) and (min-width: 600px) {
-          body[data-match-game="snooker"] .page-container {
+          body[data-match-game="snooker"][data-watch-mode="1"] {
+          background: var(--score-deep);
+          color: var(--score-text);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .page-footer {
+          background: var(--score-deep);
+          border-color: var(--score-line);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] #md-back-live {
+          display: none !important;
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .hero-section .btn-secondary {
+          background: var(--score-action);
+          color: var(--score-action-text);
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .hero-section {
+          padding-bottom: 2vh;
+        }
+        body[data-match-game="snooker"][data-watch-mode="1"] .section {
+          border-color: var(--score-line);
+        }
+
+        body[data-match-game="snooker"] .page-container {
             width: 100%;
             max-width: none;
             min-height: 66.67vh;
@@ -1522,7 +1566,7 @@ body{margin:0;padding:12px;background:var(--background);color:var(--foreground);
     <script src="./js/fallback-data.js?v=20261008b"></script>
     <script src="./js/common.js?v=20261204-auth-entry1"></script>
     <script src="./js/snooker-flow.js?v=20261211-reds"></script>
-    <script src="./js/match-detail.js?v=20261217-flow"></script>
+    <script src="./js/match-detail.js?v=20261217-watch"></script>
 
 </body>
 </html>

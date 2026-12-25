@@ -324,6 +324,7 @@
     var match = data.match || {}
     var members = data.members || {}
     state.lastStatus = match.status || ''
+    document.body.dataset.watchMode = match.status === 'ongoing' ? '1' : '0'
     if (match.game_type === 'snooker') {
       var theme = 'teal'
       try {
@@ -402,6 +403,7 @@
 
   function stopWatch() {
     state.watch = false
+    document.body.dataset.watchMode = '0'
     el('md-watch-tip').style.display = 'none'
     if (state.timer) {
       clearInterval(state.timer)
